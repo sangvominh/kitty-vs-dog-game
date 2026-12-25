@@ -44,6 +44,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Phaser sets this clock at game boot and next updates it after create(). Sync it now, or a
+    // second run counts all the time since page load as already played.
+    this.time.now = this.game.loop.time;
+
     // Reset store on fresh game
     useGameStore.getState().reset();
 
