@@ -2,6 +2,10 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { CATEGORY, MASK } from './CollisionCategories';
 import type { ActionState } from '../state/spriteTypes';
+import { useBackgroundStore } from '../state/backgroundStore';
+import { BRIGHT_BACKGROUNDS } from '../systems/backgroundPainters';
+import { AssetManifest } from '../assets/AssetManifest';
+import { DEPTH, fitSprite, setRelativeScale } from '../visuals';
 
 export type PlayerId = 'kitty' | 'doggo';
 export type PlayerRole = 'ranged' | 'melee';
@@ -39,10 +43,11 @@ export class Player {
   private readonly REGEN_INTERVAL = 3000; // 1 ammo/stamina every 3 seconds
 
   // Visual indicator for empty weapon
-  public emptyIndicator: Phaser.GameObjects.Graphics | null = null;
+  private emptyIndicator: Phaser.GameObjects.Image;
 
   // Attack range visual indicator
-  private rangeIndicator: Phaser.GameObjects.Graphics | null = null;
+  private rangeIndicator: Phaser.GameObjects.Image;
+  private readonly rangeAlpha: number;
 
   // ── Action State Tracking ──
   public currentAction: ActionState = 'idle';
@@ -73,7 +78,9 @@ export class Player {
     }
 
     // Create sprite
-    this.sprite = scene.add.sprite(config.x, config.y, config.textureKey);
+    this.sprite = scene.add.sprite(config.x, config.y, config.textureKey).setDepth(DEPTH.player);
+    const { width, height } = AssetManifest[config.textureKey];
+    fitSprite(this.sprite, width, height);
 
     // Create Matter.js body
     const bodyRadius = config.role === 'ranged' ? 16 : 16;
@@ -87,12 +94,16 @@ export class Player {
         mask: MASK.PLAYER,
       },
     });
-    // Create empty indicator graphics
-    this.emptyIndicator = scene.add.graphics();
-    this.emptyIndicator.setVisible(false);
 
-    // Create attack range indicator
-    this.rangeIndicator = scene.add.graphics();
+    this.emptyIndicator = scene.add
+      .image(config.x, config.y, 'fx-empty')
+      .setDepth(DEPTH.indicator)
+      .setVisible(false);
+
+    this.rangeAlpha = BRIGHT_BACKGROUNDS.has(useBackgroundStore.getState().selectedBg) ? 0.7 : 0.38;
+    this.rangeIndicator = scene.add
+      .image(config.x, config.y, `range-${config.id}`)
+      .setDepth(DEPTH.range);
   }
 
   get x(): number {
@@ -120,9 +131,6 @@ export class Player {
       this.lastRegenTime = time;
     }
 
-    // Sync sprite to physics body position
-    this.sprite.setPosition(this.body.position.x, this.body.position.y);
-
     // Clamp position to arena bounds
     const x = Phaser.Math.Clamp(this.body.position.x, 16, GAME_WIDTH - 16);
     const y = Phaser.Math.Clamp(this.body.position.y, 16, GAME_HEIGHT - 16);
@@ -133,11 +141,14 @@ export class Player {
     // Update action state based on movement/temporary actions
     this.updateActionState(time);
 
+    // Sync sprite to the body and animate it
+    this.animateSprite(time);
+
     // Show empty weapon indicator
     this.updateEmptyIndicator(time);
 
-    // Draw attack range circle
-    this.updateRangeIndicator();
+    // Move attack range circle
+    this.updateRangeIndicator(time);
   }
 
   /**
@@ -166,49 +177,70 @@ export class Player {
     this.currentAction = speed > 0.3 ? 'run' : 'idle';
   }
 
-  private updateRangeIndicator(): void {
-    if (!this.rangeIndicator) return;
-    this.rangeIndicator.clear();
-
-    // Different color per role
-    const color = this.role === 'ranged' ? 0x00ffff : 0xff8844;
-    const alpha = this.ammo > 0 ? 0.15 : 0.05;
-
-    // Filled circle showing attack range
-    this.rangeIndicator.fillStyle(color, alpha);
-    this.rangeIndicator.fillCircle(this.x, this.y, this.attackRange);
-
-    // Border ring
-    this.rangeIndicator.lineStyle(1, color, this.ammo > 0 ? 0.4 : 0.1);
-    this.rangeIndicator.strokeCircle(this.x, this.y, this.attackRange);
+  /** The ring turns slowly and fades when the player has nothing left to attack with */
+  private updateRangeIndicator(time: number): void {
+    this.rangeIndicator
+      .setPosition(this.x, this.y)
+      .setDisplaySize(this.attackRange * 2, this.attackRange * 2)
+      .setRotation(time * 0.0001)
+      .setAlpha(this.ammo > 0 ? this.rangeAlpha : this.rangeAlpha * 0.4);
   }
 
   private updateEmptyIndicator(time: number): void {
-    if (!this.emptyIndicator) return;
+    this.emptyIndicator.setVisible(this.ammo <= 0);
+    if (this.ammo > 0) return;
+    const pulse = 1 + Math.sin(time * 0.01) * 0.12;
+    this.emptyIndicator
+      .setPosition(this.x + 22, this.y - 30)
+      .setDisplaySize(24 * pulse, 24 * pulse);
+  }
 
-    if (this.ammo <= 0) {
-      this.emptyIndicator.setVisible(true);
-      this.emptyIndicator.clear();
+  /** Bounce, lean and squash. Changes only the sprite, never the body. */
+  private animateSprite(time: number): void {
+    const { x: vx } = this.body.velocity;
+    let scaleX = 1;
+    let scaleY = 1;
+    let angle = 0;
+    let lift = 0;
 
-      // Pulsing red ring above player
-      const pulse = Math.sin(time * 0.008) * 0.3 + 0.7;
-      this.emptyIndicator.lineStyle(2, 0xff4444, pulse);
-      this.emptyIndicator.strokeCircle(this.x, this.y - 24, 8);
-
-      // Exclamation mark
-      this.emptyIndicator.fillStyle(0xff4444, pulse);
-      this.emptyIndicator.fillRect(this.x - 1, this.y - 28, 2, 8);
-      this.emptyIndicator.fillRect(this.x - 1, this.y - 18, 2, 2);
+    if (this.currentAction === 'attack') {
+      const t =
+        1 - Phaser.Math.Clamp((this.actionRevertTime - time) / this.ACTION_REVERT_DELAY, 0, 1);
+      const punch = Math.sin(t * Math.PI) * 0.2;
+      scaleX = 1 + punch;
+      scaleY = 1 + punch;
+    } else if (this.currentAction === 'hurt') {
+      scaleX = 1.15;
+      scaleY = 0.85;
+      angle = Math.sin(time * 0.06) * 10;
+    } else if (this.currentAction === 'run') {
+      const hop = Math.abs(Math.sin(time * 0.014));
+      lift = hop * 6;
+      scaleX = 1.05 - hop * 0.08;
+      scaleY = 0.95 + hop * 0.08;
+      angle = Phaser.Math.Clamp(vx * 4, -12, 12);
     } else {
-      this.emptyIndicator.setVisible(false);
-      this.emptyIndicator.clear();
+      const breath = Math.sin(time * 0.004) * 0.03;
+      scaleX = 1 - breath;
+      scaleY = 1 + breath;
+    }
+
+    this.sprite.setPosition(this.x, this.y - lift).setAngle(angle);
+    setRelativeScale(this.sprite, scaleX, scaleY);
+
+    if (this.currentAction === 'hurt') {
+      this.sprite.setTint(0xff8080);
+    } else if (this.isSlowed) {
+      this.sprite.setTint(0xb79cff);
+    } else {
+      this.sprite.clearTint();
     }
   }
 
   destroy(): void {
     this.sprite.destroy();
-    this.emptyIndicator?.destroy();
-    this.rangeIndicator?.destroy();
+    this.emptyIndicator.destroy();
+    this.rangeIndicator.destroy();
     this.scene.matter.world.remove(this.body);
   }
 }

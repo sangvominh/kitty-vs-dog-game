@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { Enemy } from './Enemy';
+import { setRelativeScale } from '../visuals';
 
 /**
  * "The Bill" — slow swarm enemy type.
@@ -17,5 +18,15 @@ export class EnemyBill extends Enemy {
       bodyRadius: 14,
       textureKey: 'enemy-bill',
     });
+  }
+
+  /** Flutters like a sheet of paper */
+  protected animate(time: number): void {
+    this.sprite.setAngle(Math.sin(time * 0.005) * 10);
+    setRelativeScale(
+      this.sprite,
+      1 + Math.sin(time * 0.01) * 0.06,
+      1 - Math.sin(time * 0.01) * 0.06,
+    );
   }
 }

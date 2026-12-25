@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
-import { AssetManifest, type AssetEntry } from '../assets/AssetManifest';
+import { GAME_WIDTH, GAME_HEIGHT } from '../config';
+import { AssetManifest, TEXTURE_SCALE, type AssetEntry } from '../assets/AssetManifest';
+import { createFxTextures } from '../assets/fxTextures';
+import { COLOR, FONT_DISPLAY, fitSprite, isSceneAlive, stageColors } from '../visuals';
 import { useSpriteStore } from '../state/spriteStore';
 import { loadImageBlob, loadLocalManifest, loadLocalImageBlob } from '../../lib/spriteStorage';
 import type { SpriteConfig } from '../state/spriteTypes';
@@ -16,6 +19,11 @@ export function loadBlobAsTexture(scene: Phaser.Scene, key: string, blob: Blob):
     const url = URL.createObjectURL(blob);
     const img = new Image();
     img.onload = () => {
+      if (!isSceneAlive(scene)) {
+        URL.revokeObjectURL(url);
+        reject(new Error('Game closed while loading textures'));
+        return;
+      }
       // Remove old texture if key already exists (for re-upload)
       if (scene.textures.exists(key)) {
         scene.textures.remove(key);
@@ -111,23 +119,38 @@ async function restoreLocalTextures(scene: Phaser.Scene): Promise<void> {
   await Promise.all(loadPromises);
 }
 
+/** Canvas text only picks up a web font that has already loaded, so wait briefly for it. */
+async function loadDisplayFont(): Promise<void> {
+  const timeout = new Promise<void>((resolve) => setTimeout(resolve, 1500));
+  const load = document.fonts.load("800 22px 'Baloo 2'", 'Cấp 0123456789').then(() => undefined);
+  await Promise.race([load.catch(() => undefined), timeout]);
+}
+
 export class BootScene extends Phaser.Scene {
   constructor() {
     super({ key: 'BootScene' });
   }
 
   preload(): void {
-    // Nothing to preload — we generate textures in create()
+    for (const { key, width, height } of Object.values(AssetManifest)) {
+      this.load.svg(key, `${import.meta.env.BASE_URL}assets/${key}.svg`, {
+        width: width * TEXTURE_SCALE,
+        height: height * TEXTURE_SCALE,
+      });
+    }
   }
 
   async create(): Promise<void> {
-    // Generate primitive graphic textures from AssetManifest
+    // Any SVG that failed to load gets a plain shape instead
     for (const entry of Object.values(AssetManifest)) {
-      this.generateTexture(entry);
+      this.generateFallbackTexture(entry);
     }
 
-    // Generate particle-white texture (8×8 white circle for VFX)
-    this.generateParticleTexture();
+    this.showLoadingScreen();
+
+    await loadDisplayFont();
+    if (!isSceneAlive(this)) return;
+    createFxTextures(this);
 
     // Load sprite config and restore custom textures from appropriate source
     try {
@@ -142,7 +165,8 @@ export class BootScene extends Phaser.Scene {
         await restoreLocalTextures(this);
         console.log('[BootScene] Custom textures loaded from local-data/');
       } else {
-        await restoreCacheTextures(this, spriteStore.config);
+        // Read again: loadConfig() replaced the config held by the snapshot above
+        await restoreCacheTextures(this, useSpriteStore.getState().config);
         console.log('[BootScene] Custom textures restored from IndexedDB');
       }
     } catch (err) {
@@ -157,43 +181,72 @@ export class BootScene extends Phaser.Scene {
       console.warn('[BootScene] Failed to load background settings:', err);
     }
 
+    // The player may have left or restarted while the textures were loading
+    if (!isSceneAlive(this)) return;
+
     // Transition to GameScene
     this.scene.start('GameScene');
   }
 
-  private generateParticleTexture(): void {
-    if (this.textures.exists('particle-white')) return;
-    const pg = this.add.graphics();
-    pg.fillStyle(0xffffff, 1);
-    pg.fillCircle(4, 4, 4);
-    pg.generateTexture('particle-white', 8, 8);
-    pg.destroy();
+  /** Kitty and Doggo hopping at both ends of the thread. Usually seen for a moment only. */
+  private showLoadingScreen(): void {
+    const stage = stageColors();
+    this.cameras.main.setBackgroundColor(stage.background);
+
+    const x = GAME_WIDTH / 2;
+    const y = GAME_HEIGHT / 2;
+
+    this.add
+      .line(0, 0, x - 90, y, x + 90, y, COLOR.threadLight)
+      .setOrigin(0)
+      .setLineWidth(3);
+
+    ['kitty', 'doggo'].forEach((key, i) => {
+      const sprite = this.add.sprite(x + (i === 0 ? -90 : 90), y, key);
+      fitSprite(sprite, 80, 80);
+      this.tweens.add({
+        targets: sprite,
+        y: y - 18,
+        duration: 320,
+        delay: i * 160,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Quad.easeOut',
+      });
+    });
+
+    this.add
+      .text(x, y + 80, 'Đang buộc dây tơ hồng…', {
+        fontFamily: FONT_DISPLAY,
+        fontSize: '24px',
+        fontStyle: '700',
+        color: stage.text,
+        resolution: 2,
+      })
+      .setOrigin(0.5);
   }
 
-  private generateTexture(entry: AssetEntry): void {
-    // Skip if texture already exists
+  private generateFallbackTexture(entry: AssetEntry): void {
     if (this.textures.exists(entry.key)) return;
 
+    const width = entry.width * TEXTURE_SCALE;
+    const height = entry.height * TEXTURE_SCALE;
     const graphics = this.add.graphics();
     graphics.fillStyle(entry.color, 1);
 
     switch (entry.type) {
       case 'circle':
-        graphics.fillCircle(entry.width / 2, entry.height / 2, entry.width / 2);
+        graphics.fillCircle(width / 2, height / 2, width / 2);
         break;
       case 'rectangle':
-        graphics.fillRect(0, 0, entry.width, entry.height);
+        graphics.fillRect(0, 0, width, height);
         break;
       case 'triangle':
-        graphics.fillTriangle(entry.width / 2, 0, 0, entry.height, entry.width, entry.height);
-        break;
-      case 'line':
-        graphics.lineStyle(2, entry.color, 1);
-        graphics.lineBetween(0, 0, entry.width, 0);
+        graphics.fillTriangle(width / 2, 0, 0, height, width, height);
         break;
     }
 
-    graphics.generateTexture(entry.key, entry.width, entry.height);
+    graphics.generateTexture(entry.key, width, height);
     graphics.destroy();
   }
 }
