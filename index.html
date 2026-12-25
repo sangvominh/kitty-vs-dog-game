@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./assets/kitty.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Dây Tơ Hồng: The Deadline Survivors</title>
+    <meta name="theme-color" content="#1b1036" />
+    <!-- "Add to Home Screen" opens the game full screen, without browser bars -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      @import url('https://fonts.googleapis.com/icon?family=Material+Icons+Round') layer(icon-font);
+      /* Imported into the lowest layer so Tailwind text-* classes can size the icons */
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #bfe8ff;
+      }
+      [data-theme='dark'],
+      [data-theme='dark'] body {
+        background: #1b1036;
+      }
+    </style>
+    <script>
+      // Before first paint, so the page never flashes the other theme. See src/lib/themeStore.ts
+      let theme = null;
+      try {
+        theme = localStorage.getItem('theme');
+      } catch {
+        // Storage is blocked: use the default
+      }
+      document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+      if (theme !== 'dark') document.querySelector('meta[name=theme-color]').content = '#bfe8ff';
+    </script>
+    <script type="module" crossorigin src="./assets/index-MIKRiu1U.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CRSGsJJ1.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
