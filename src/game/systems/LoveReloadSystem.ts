@@ -6,11 +6,10 @@ import { useGameStore } from '../state/gameStore';
 import { DEPTH } from '../visuals';
 
 /**
- * Proximity-based healing system:
- * - When two players are touching (within TOUCH_DISTANCE), they heal over time
- * - Attack power is reduced while touching (for balance)
- * - When they separate, tether rope appears and full attack returns
- * - If tether is broken, NO healing even when touching
+ * Hugging (standing within the tether's TOUCH_DISTANCE):
+ * - The moment they meet: all ammo and stamina refilled, hearts burst.
+ *   Every few seconds at most, the hug also heals a little and mends or re-ties the rope.
+ * - While they stay together: slow healing, at the price of weaker attacks.
  */
 export class LoveReloadSystem {
   public scene: Phaser.Scene;
@@ -19,12 +18,18 @@ export class LoveReloadSystem {
   private tether: Tether;
   private damageNumbers: DamageNumberSystem | null = null;
 
+  // Reload at the start of a hug
+  private readonly REARM_DISTANCE = 90; // they must part this far before the next one
+  private readonly HUG_HEAL = 5;
+  private readonly HUG_REPAIR = 30;
+  private readonly HUG_BONUS_COOLDOWN = 3000; // so bouncing off each other is no endless healing
+  private armed: boolean = true;
+  private lastHugBonusTime: number = -Infinity;
+
   // Heal while touching
   private readonly HEAL_INTERVAL = 800; // heal every 0.8s while touching
   private readonly HEAL_AMOUNT = 2;
-  private readonly AMMO_REGEN_INTERVAL = 1500; // ammo regen every 1.5s while touching
   private lastHealTime: number = 0;
-  private lastAmmoRegenTime: number = 0;
 
   // Attack debuff while touching
   public readonly TOUCH_DAMAGE_MULTIPLIER = 0.4; // 40% damage while hugging
@@ -67,49 +72,62 @@ export class LoveReloadSystem {
     const touching = this.tether.playersTouching;
     store.setPlayersTouching(touching);
 
-    if (touching && !this.tether.broken) {
-      // Heal over time while touching
-      if (store.health < store.maxHealth && time - this.lastHealTime >= this.HEAL_INTERVAL) {
-        this.lastHealTime = time;
-        const newHP = Math.min(store.health + this.HEAL_AMOUNT, store.maxHealth);
-        store.setHealth(newHP);
-        const midX = (this.kitty.x + this.doggo.x) / 2;
-        const midY = (this.kitty.y + this.doggo.y) / 2;
-        this.damageNumbers?.spawnHeal(midX, midY, this.HEAL_AMOUNT);
-      }
+    if (!touching) {
+      if (this.tether.currentLength >= this.REARM_DISTANCE) this.armed = true;
+      return;
+    }
 
-      // Ammo regen while touching
-      if (time - this.lastAmmoRegenTime >= this.AMMO_REGEN_INTERVAL) {
-        this.lastAmmoRegenTime = time;
-        if (this.kitty.ammo < this.kitty.maxAmmo) {
-          this.kitty.ammo++;
-          store.setKittyAmmo(this.kitty.ammo);
-        }
-        if (this.doggo.ammo < this.doggo.maxAmmo) {
-          this.doggo.ammo++;
-          store.setDoggoStamina(this.doggo.ammo);
-        }
-      }
+    if (this.armed) {
+      this.armed = false;
+      this.reload(time);
+      return;
+    }
 
-      // Heart particles periodically
-      if (time - this.lastParticleTime > 500) {
-        this.lastParticleTime = time;
-        this.emitHearts();
-      }
+    if (time - this.lastHealTime >= this.HEAL_INTERVAL) {
+      this.lastHealTime = time;
+      this.heal(this.HEAL_AMOUNT);
+    }
+
+    // Heart particles periodically
+    if (time - this.lastParticleTime > 500) {
+      this.lastParticleTime = time;
+      this.emitHearts(4);
     }
   }
 
-  /** Whether the damage debuff is active (players touching & tether intact) */
-  get isDamageReduced(): boolean {
-    return this.tether.playersTouching && !this.tether.broken;
+  private reload(time: number): void {
+    const store = useGameStore.getState();
+    for (const player of [this.kitty, this.doggo]) player.ammo = player.maxAmmo;
+    store.setKittyAmmo(this.kitty.ammo);
+    store.setDoggoStamina(this.doggo.ammo);
+
+    if (time - this.lastHugBonusTime >= this.HUG_BONUS_COOLDOWN) {
+      this.lastHugBonusTime = time;
+      this.heal(this.HUG_HEAL);
+      this.tether.repair(this.HUG_REPAIR);
+    }
+
+    this.lastHealTime = time;
+    this.lastParticleTime = time;
+    this.emitHearts(16);
   }
 
-  private emitHearts(): void {
-    if (!this.particles) return;
-    const midX = (this.kitty.x + this.doggo.x) / 2;
-    const midY = (this.kitty.y + this.doggo.y) / 2;
-    this.particles.setPosition(midX, midY - 20);
-    this.particles.explode(4);
+  private heal(amount: number): void {
+    const store = useGameStore.getState();
+    if (store.health <= 0 || store.health >= store.maxHealth) return;
+    store.setHealth(store.health + amount);
+    const { x, y } = this.tether.getMidpoint();
+    this.damageNumbers?.spawnHeal(x, y, amount);
+  }
+
+  /** Whether the damage debuff is active (players touching) */
+  get isDamageReduced(): boolean {
+    return this.tether.playersTouching;
+  }
+
+  private emitHearts(count: number): void {
+    const { x, y } = this.tether.getMidpoint();
+    this.particles?.explode(count, x, y - 20);
   }
 
   destroy(): void {

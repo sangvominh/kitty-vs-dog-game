@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CSS, DEPTH, FONT_DISPLAY } from '../visuals';
+import { matchClock } from '../matchClock';
 
 /** Numbers appear this much larger, then settle */
 const POP_SCALE = 1.5;
@@ -73,12 +74,12 @@ export class DamageNumberSystem {
     entry.text.setVisible(true);
     entry.size = size;
     entry.startY = entry.text.y;
-    entry.spawnTime = this.scene.time.now;
+    entry.spawnTime = matchClock.now;
     entry.lifetime = this.DURATION;
   }
 
   update(): void {
-    const now = this.scene.time.now;
+    const now = matchClock.now;
 
     for (const entry of this.pool) {
       if (!entry.text.visible) continue;

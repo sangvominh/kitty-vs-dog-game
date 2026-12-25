@@ -6,7 +6,7 @@
 
 import { create } from 'zustand';
 import type { EntityId, ActionState, SpriteConfig, ActionImage } from './spriteTypes';
-import { createEmptySpriteConfig, createEmptyLevel, textureKeyFor } from './spriteTypes';
+import { createEmptySpriteConfig, createEmptyLevel } from './spriteTypes';
 import { validateImageFile, decodeImageDimensions } from '../../lib/imageValidator';
 import {
   saveConfig,
@@ -24,6 +24,8 @@ export interface SpriteStoreState {
   isLoaded: boolean;
   loadingSlot: string | null; // "entityId-levelIndex-action"
   errorMessage: string | null;
+  /** Images that could not be loaded for the current match; default art stands in for them */
+  missingImages: number;
 
   // Actions — config
   loadConfig: () => Promise<void>;
@@ -36,18 +38,16 @@ export interface SpriteStoreState {
   removeActionImage: (entityId: EntityId, levelIndex: number, action: ActionState) => Promise<void>;
   clearLevel: (entityId: EntityId, levelIndex: number) => Promise<void>;
 
-  // Actions — boss levels
-  addBossLevel: () => void;
-  removeBossLevel: (levelIndex: number) => Promise<void>;
+  // Actions — levels
+  /** Upload several images at once: each becomes the idle image of the next empty level */
+  addIdleImages: (entityId: EntityId, files: File[]) => Promise<void>;
+  addLevel: (entityId: EntityId) => Promise<void>;
+  removeLevel: (entityId: EntityId, levelIndex: number) => Promise<void>;
+  moveLevel: (entityId: EntityId, from: number, to: number) => Promise<void>;
+  resetAll: () => Promise<void>;
 
   // Queries
-  getTextureKey: (entityId: EntityId, levelIndex: number, action: ActionState) => string | null;
   getImageBlob: (imageId: string) => Promise<Blob | null>;
-  getActionImage: (
-    entityId: EntityId,
-    levelIndex: number,
-    action: ActionState,
-  ) => ActionImage | null;
 }
 
 /** Generate a short unique ID */
@@ -66,12 +66,15 @@ export const useSpriteStore = create<SpriteStoreState>((set, get) => ({
   isLoaded: false,
   loadingSlot: null,
   errorMessage: null,
+  missingImages: 0,
 
   loadConfig: async () => {
     try {
       const saved = await loadConfigFromDB();
       if (saved && saved.version === 2) {
-        set({ config: saved, isLoaded: true, errorMessage: null });
+        // Configs saved before Bill and Deadline had slots lack those two
+        const slots = { ...createEmptySpriteConfig().slots, ...saved.slots };
+        set({ config: { ...saved, slots }, isLoaded: true, errorMessage: null });
       } else {
         // Version mismatch or no data — start fresh
         const fresh = createEmptySpriteConfig();
@@ -100,7 +103,6 @@ export const useSpriteStore = create<SpriteStoreState>((set, get) => ({
     try {
       const dims = await decodeImageDimensions(file);
       const imageId = `${entityId}-${levelIndex}-${action}-${nanoid(6)}`;
-      const tKey = textureKeyFor(entityId, levelIndex, action);
 
       // Store blob
       const blob = new Blob([await file.arrayBuffer()], { type: file.type });
@@ -114,7 +116,6 @@ export const useSpriteStore = create<SpriteStoreState>((set, get) => ({
         width: dims.width,
         height: dims.height,
         blobKey: `blob:${imageId}`,
-        textureKey: tKey,
         createdAt: Date.now(),
       };
 
@@ -180,52 +181,68 @@ export const useSpriteStore = create<SpriteStoreState>((set, get) => ({
       set({ config, errorMessage: null });
     } catch (err) {
       console.error('[spriteStore] Failed to clear level:', err);
-      set({ errorMessage: 'Xóa level thất bại' });
+      set({ errorMessage: 'Xóa ảnh của cấp này thất bại' });
     }
   },
 
-  addBossLevel: () => {
-    const config = structuredClone(get().config);
-    config.slots.boss.levels.push(createEmptyLevel());
-    config.lastModified = Date.now();
-    set({ config });
-    saveConfig(config).catch(console.warn);
+  addIdleImages: async (entityId, files) => {
+    const errors: string[] = [];
+    // Levels without any image are filled first, so the initial empty level is not skipped
+    let levelIndex = 0;
+    for (const file of files) {
+      const { levels } = get().config.slots[entityId];
+      while (levels[levelIndex] && Object.keys(levels[levelIndex].actions).length > 0) levelIndex++;
+      await get().setActionImage(entityId, levelIndex, 'idle', file);
+      const { errorMessage } = get();
+      if (errorMessage) errors.push(`${file.name}: ${errorMessage}`);
+    }
+    if (errors.length > 0) set({ errorMessage: errors.join(' ') });
   },
 
-  removeBossLevel: async (levelIndex) => {
+  addLevel: async (entityId) => {
+    const config = structuredClone(get().config);
+    config.slots[entityId].levels.push(createEmptyLevel());
+    set({ config });
+    await saveConfig(config).catch(console.warn);
+  },
+
+  removeLevel: async (entityId, levelIndex) => {
     try {
       const config = structuredClone(get().config);
-      const levels = config.slots.boss.levels;
+      const levels = config.slots[entityId].levels;
       if (levels.length <= 1) return; // keep at least 1 level
 
-      const level = levels[levelIndex];
-      if (level) {
-        for (const img of Object.values(level.actions)) {
-          if (img) await deleteImageBlob(img.id);
-        }
+      const [removed] = levels.splice(levelIndex, 1);
+      for (const img of Object.values(removed?.actions ?? {})) {
+        await deleteImageBlob(img.id);
       }
-
-      levels.splice(levelIndex, 1);
-      config.lastModified = Date.now();
       await saveConfig(config);
       set({ config, errorMessage: null });
     } catch (err) {
-      console.error('[spriteStore] Failed to remove boss level:', err);
-      set({ errorMessage: 'Xóa boss level thất bại' });
+      console.error('[spriteStore] Failed to remove level:', err);
+      set({ errorMessage: 'Xóa cấp thất bại' });
     }
   },
 
-  getTextureKey: (entityId, levelIndex, action) => {
-    const level = get().config.slots[entityId]?.levels[levelIndex];
-    if (!level) return null;
-    const image = level.actions[action];
-    return image?.textureKey ?? null;
+  moveLevel: async (entityId, from, to) => {
+    const config = structuredClone(get().config);
+    const { levels } = config.slots[entityId];
+    if (from === to || !levels[from] || !levels[to]) return;
+    levels.splice(to, 0, ...levels.splice(from, 1));
+    set({ config });
+    await saveConfig(config).catch(console.warn);
   },
 
-  getActionImage: (entityId, levelIndex, action) => {
-    const level = get().config.slots[entityId]?.levels[levelIndex];
-    if (!level) return null;
-    return level.actions[action] ?? null;
+  resetAll: async () => {
+    const { slots } = get().config;
+    const fresh = createEmptySpriteConfig();
+    set({ config: fresh, errorMessage: null, missingImages: 0 });
+    await saveConfig(fresh);
+    for (const { levels } of Object.values(slots)) {
+      for (const { actions } of levels) {
+        for (const img of Object.values(actions)) await deleteImageBlob(img.id);
+      }
+    }
   },
 
   getImageBlob: async (imageId) => {

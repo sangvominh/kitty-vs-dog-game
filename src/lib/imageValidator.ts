@@ -24,13 +24,13 @@ export interface ImageDimensions {
  */
 export function validateImageFile(file: File): ValidationResult {
   if (file.size === 0) {
-    return { valid: false, error: 'File is empty', errorCode: 'EMPTY_FILE' };
+    return { valid: false, error: 'File rỗng.', errorCode: 'EMPTY_FILE' };
   }
 
   if (file.size > MAX_FILE_SIZE) {
     return {
       valid: false,
-      error: `File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum is 5MB.`,
+      error: `Ảnh quá lớn (${(file.size / 1024 / 1024).toFixed(1)}MB), tối đa 5MB.`,
       errorCode: 'FILE_TOO_LARGE',
     };
   }
@@ -38,7 +38,7 @@ export function validateImageFile(file: File): ValidationResult {
   if (!ALLOWED_MIME_TYPES.includes(file.type as (typeof ALLOWED_MIME_TYPES)[number])) {
     return {
       valid: false,
-      error: `Invalid file type "${file.type}". Allowed: PNG, JPG, WebP, GIF.`,
+      error: 'File này không phải ảnh PNG, JPG, WebP hoặc GIF.',
       errorCode: 'INVALID_TYPE',
     };
   }
@@ -63,7 +63,7 @@ export function decodeImageDimensions(file: File): Promise<ImageDimensions> {
       URL.revokeObjectURL(url);
 
       if (dims.width === 0 || dims.height === 0) {
-        reject(new Error('Image has zero dimensions'));
+        reject(new Error('Ảnh không có kích thước.'));
         return;
       }
 
@@ -72,7 +72,7 @@ export function decodeImageDimensions(file: File): Promise<ImageDimensions> {
 
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('Failed to decode image — file may be corrupted'));
+      reject(new Error('Không đọc được ảnh, có thể file bị hỏng.'));
     };
 
     img.src = url;

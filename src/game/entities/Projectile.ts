@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import { CATEGORY, MASK } from './CollisionCategories';
 import { AssetManifest } from '../assets/AssetManifest';
 import { DEPTH, fitSprite } from '../visuals';
-
-const Matter = (Phaser.Physics.Matter as any).Matter as any;
+import { Body } from '../matter';
+import { matchClock } from '../matchClock';
 
 export type ProjectileType = 'ranged-shot' | 'emotional-baggage';
 
@@ -54,11 +54,11 @@ export class Projectile {
     this.damage = damage;
     this.owner = owner;
     this.lifetime = lifetime;
-    this.spawnTime = Date.now();
+    this.spawnTime = matchClock.now;
 
-    Matter.Body.setStatic(this.body, false);
-    Matter.Body.setPosition(this.body, { x, y });
-    Matter.Body.setVelocity(this.body, { x: vx, y: vy });
+    Body.setStatic(this.body, false);
+    Body.setPosition(this.body, { x, y });
+    Body.setVelocity(this.body, { x: vx, y: vy });
     this.body.collisionFilter.mask = MASK.PROJECTILE;
 
     this.sprite.setPosition(x, y);
@@ -67,8 +67,8 @@ export class Projectile {
 
   deactivate(): void {
     this.active = false;
-    Matter.Body.setStatic(this.body, true);
-    Matter.Body.setVelocity(this.body, { x: 0, y: 0 });
+    Body.setStatic(this.body, true);
+    Body.setVelocity(this.body, { x: 0, y: 0 });
     this.body.collisionFilter.mask = 0;
     this.sprite.setVisible(false);
   }
@@ -82,7 +82,7 @@ export class Projectile {
     this.sprite.rotation += this.type === 'ranged-shot' ? 0.25 : 0.06;
 
     // Check lifetime
-    if (Date.now() - this.spawnTime > this.lifetime) {
+    if (matchClock.now - this.spawnTime > this.lifetime) {
       this.deactivate();
       return;
     }

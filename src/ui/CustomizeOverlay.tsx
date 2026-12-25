@@ -1,6 +1,6 @@
 /**
  * CustomizeOverlay — full-screen overlay for sprite and background customization.
- * Tabs: Kitty, Doggo, Boss, Phông nền, Cài đặt.
+ * Tabs: Kitty, Doggo, Hóa Đơn, Deadline, Boss, Phông nền, Cài đặt.
  * Wide screens show the tabs as a sidebar, narrow screens as a labelled bar on top.
  */
 
@@ -10,10 +10,8 @@ import { BackgroundPicker } from './BackgroundPicker';
 import { useSpriteStore } from '../game/state/spriteStore';
 import { useGameStore } from '../game/state/gameStore';
 import { useSettingsStore } from '../lib/settingsStore';
-import { createEmptySpriteConfig } from '../game/state/spriteTypes';
-import { ENTITY_IDS, ACTION_STATES } from '../game/state/spriteTypes';
+import { ENTITY_IDS, ENTITY_ACTIONS } from '../game/state/spriteTypes';
 import type { EntityId, DataSource } from '../game/state/spriteTypes';
-import { saveConfig as saveConfigToDB } from '../lib/spriteStorage';
 
 interface CustomizeOverlayProps {
   onClose: () => void;
@@ -40,7 +38,7 @@ const TABS: TabConfig[] = [
     shortLabel: 'Kitty',
     picture: 'assets/kitty.svg',
     title: 'Trang phục Kitty',
-    desc: 'Mỗi hành động dùng một ảnh riêng.',
+    desc: 'Mỗi cấp có một bộ ảnh, mỗi hành động một ảnh.',
   },
   {
     id: 'doggo',
@@ -48,7 +46,23 @@ const TABS: TabConfig[] = [
     shortLabel: 'Doggo',
     picture: 'assets/doggo.svg',
     title: 'Trang phục Doggo',
-    desc: 'Mỗi hành động dùng một ảnh riêng.',
+    desc: 'Mỗi cấp có một bộ ảnh, mỗi hành động một ảnh.',
+  },
+  {
+    id: 'bill',
+    label: 'Hóa Đơn',
+    shortLabel: 'Hóa Đơn',
+    picture: 'assets/enemy-bill.svg',
+    title: 'Hình ảnh Hóa Đơn',
+    desc: 'Con quái chậm mà đông.',
+  },
+  {
+    id: 'deadline',
+    label: 'Deadline',
+    shortLabel: 'Deadline',
+    picture: 'assets/enemy-deadline.svg',
+    title: 'Hình ảnh Deadline',
+    desc: 'Con quái lao rất nhanh.',
   },
   {
     id: 'boss',
@@ -56,7 +70,7 @@ const TABS: TabConfig[] = [
     shortLabel: 'Boss',
     picture: 'assets/enemy-ex-lover.svg',
     title: 'Hình ảnh Boss',
-    desc: 'Mỗi level của Boss có một bộ ảnh riêng.',
+    desc: 'Mỗi lần Boss xuất hiện có thể dùng một bộ ảnh riêng.',
   },
   {
     id: 'background',
@@ -163,8 +177,8 @@ function ResetDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm:
           Khôi phục nhân vật mặc định?
         </h2>
         <p id="reset-desc" className="mt-2 text-sm text-ink/80">
-          Toàn bộ ảnh của Kitty, Doggo và Boss sẽ bị gỡ. Bạn không thể hoàn tác. Phông nền được giữ
-          nguyên.
+          Toàn bộ ảnh của Kitty, Doggo, quái và Boss sẽ bị gỡ. Bạn không thể hoàn tác. Phông nền
+          được giữ nguyên.
         </p>
         <div className="mt-6 flex justify-end gap-3">
           <button autoFocus onClick={onCancel} className="btn">
@@ -202,9 +216,7 @@ export function CustomizeOverlay({ onClose }: CustomizeOverlayProps) {
 
   const handleResetDefaults = async () => {
     setConfirmingReset(false);
-    const fresh = createEmptySpriteConfig();
-    useSpriteStore.setState({ config: fresh, errorMessage: null });
-    await saveConfigToDB(fresh);
+    await useSpriteStore.getState().resetAll();
   };
 
   if (!isLoaded) {
@@ -221,7 +233,10 @@ export function CustomizeOverlay({ onClose }: CustomizeOverlayProps) {
   const tab = TABS.find((t) => t.id === activeTab)!;
   const entityTab = ENTITY_IDS.find((id) => id === activeTab);
   const imageCount = (id: EntityId) =>
-    slots[id].levels.reduce((sum, level) => sum + Object.keys(level.actions).length, 0);
+    slots[id].levels.reduce(
+      (sum, level) => sum + ENTITY_ACTIONS[id].filter((action) => level.actions[action]).length,
+      0,
+    );
   const hasCustomSprites = ENTITY_IDS.some((id) => imageCount(id) > 0);
 
   return (
@@ -245,19 +260,21 @@ export function CustomizeOverlay({ onClose }: CustomizeOverlayProps) {
         <div className="flex-1 min-h-0 flex flex-col md:flex-row short:flex-row">
           <nav
             aria-label="Danh mục tùy chỉnh"
-            className="shrink-0 flex md:flex-col short:flex-col md:w-52 gap-1 p-2 md:p-3 border-b md:border-b-0 md:border-r short:border-b-0 short:border-r short:overflow-y-auto border-ink/15"
+            className="shrink-0 flex overflow-x-auto md:flex-col short:flex-col md:w-52 gap-1 p-2 md:p-3 border-b md:border-b-0 md:border-r short:border-b-0 short:border-r short:overflow-y-auto border-ink/15"
           >
             {TABS.map((t) => {
               const isActive = t.id === activeTab;
               const entity = ENTITY_IDS.find((id) => id === t.id);
               const count = entity ? imageCount(entity) : 0;
-              const total = entity ? slots[entity].levels.length * ACTION_STATES.length : 0;
+              const total = entity
+                ? slots[entity].levels.length * ENTITY_ACTIONS[entity].length
+                : 0;
               return (
                 <button
                   key={t.id}
                   onClick={() => setActiveTab(t.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex-1 md:flex-none short:flex-none min-w-0 min-h-12 flex flex-col md:flex-row items-center justify-center md:justify-start gap-0.5 md:gap-3 px-1 md:px-3 rounded-xl transition-colors ${
+                  className={`flex-1 md:flex-none short:flex-none min-w-16 min-h-12 flex flex-col md:flex-row items-center justify-center md:justify-start gap-0.5 md:gap-3 px-1 md:px-3 rounded-xl transition-colors ${
                     isActive ? 'bg-thread text-white' : 'text-ink/80 hover:bg-cream-dark'
                   }`}
                 >

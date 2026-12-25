@@ -14,8 +14,8 @@ import { COLOR, CSS } from '../visuals';
 import { useGameStore } from '../state/gameStore';
 import { useSettingsStore } from '../../lib/settingsStore';
 import { getDifficulty } from '../state/difficultyConfig';
-
-
+import { Body } from '../matter';
+import { matchClock } from '../matchClock';
 
 export class CombatSystem {
   public scene: Phaser.Scene;
@@ -87,18 +87,30 @@ export class CombatSystem {
         }
       },
     );
+    // An enemy that stays pressed against a player keeps hurting it, once per cooldown
+    this.scene.matter.world.on(
+      'collisionactive',
+      (event: { pairs: { bodyA: MatterJS.BodyType; bodyB: MatterJS.BodyType }[] }) => {
+        for (const { bodyA, bodyB } of event.pairs) {
+          this.handleContactDamage(bodyA, bodyB);
+        }
+      },
+    );
+  }
+
+  private handleContactDamage(bodyA: MatterJS.BodyType, bodyB: MatterJS.BodyType): void {
+    if (this.isPlayerBody(bodyA.label) && this.isEnemyBody(bodyB.label)) {
+      this.handlePlayerEnemyContact(bodyA.label, bodyB);
+    } else if (this.isEnemyBody(bodyA.label) && this.isPlayerBody(bodyB.label)) {
+      this.handlePlayerEnemyContact(bodyB.label, bodyA);
+    }
   }
 
   private handleCollision(bodyA: MatterJS.BodyType, bodyB: MatterJS.BodyType): void {
     const labelA = bodyA.label ?? '';
     const labelB = bodyB.label ?? '';
 
-    // Player-Enemy contact damage
-    if (this.isPlayerBody(labelA) && this.isEnemyBody(labelB)) {
-      this.handlePlayerEnemyContact(labelA, bodyB);
-    } else if (this.isEnemyBody(labelA) && this.isPlayerBody(labelB)) {
-      this.handlePlayerEnemyContact(labelB, bodyA);
-    }
+    this.handleContactDamage(bodyA, bodyB);
 
     // Projectile-Enemy collision
     if (this.isProjectileBody(labelA) && this.isEnemyBody(labelB)) {
@@ -139,7 +151,7 @@ export class CombatSystem {
     const enemy = this.findEnemyByBody(enemyBody);
     if (!enemy || !enemy.active) return;
 
-    const now = this.scene.time.now;
+    const now = matchClock.now;
     if (!enemy.canHitPlayer(playerId, now, 1000)) return;
 
     enemy.recordHit(playerId, now);
@@ -154,11 +166,6 @@ export class CombatSystem {
 
     // Trigger hurt action for sprite swap
     player.setTemporaryAction('hurt', now);
-
-    // Check game over
-    if (store.health <= 0) {
-      store.setGameState('game-over');
-    }
   }
 
   private handleProjectileEnemyHit(
@@ -195,7 +202,7 @@ export class CombatSystem {
     const player = playerId === 'kitty' ? this.kitty : this.doggo;
 
     player.isSlowed = true;
-    player.slowExpiry = this.scene.time.now + 3000;
+    player.slowExpiry = matchClock.now + 3000;
 
     projectile.deactivate();
   }
@@ -233,7 +240,16 @@ export class CombatSystem {
     const coin = this.coinPool.find((c) => !c.active);
     if (coin) {
       coin.activate(x, y, value);
+      return;
     }
+
+    // Every coin is on the ground already: add the value to the nearest one, so none is lost
+    const nearest = this.coinPool.reduce((a, b) =>
+      Phaser.Math.Distance.Between(x, y, a.x, a.y) <= Phaser.Math.Distance.Between(x, y, b.x, b.y)
+        ? a
+        : b,
+    );
+    nearest.value += value;
   }
 
   update(time: number): void {
@@ -319,6 +335,11 @@ export class CombatSystem {
           this.effects?.ropeSnap(mid.x, mid.y);
         }
 
+        // Stun boss on clothesline hit
+        if (enemy instanceof EnemyExLover) {
+          enemy.stun();
+        }
+
         // Compute knockback perpendicular to rope
         const ropeNx = posB.x - posA.x;
         const ropeNy = posB.y - posA.y;
@@ -332,15 +353,9 @@ export class CombatSystem {
         const dot = enemyToRopeX * perpX + enemyToRopeY * perpY;
         const sign = dot >= 0 ? 1 : -1;
 
-        ((Phaser.Physics.Matter as any).Matter as any).Body.applyForce(enemy.body, enemy.body.position, {
-          x: perpX * sign * this.tether.clotheslineKnockback * 0.01,
-          y: perpY * sign * this.tether.clotheslineKnockback * 0.01,
-        });
-
-        // Stun boss on clothesline hit
-        if (enemy instanceof EnemyExLover) {
-          enemy.stun();
-        }
+        // Larger enemies are heavier, so the rope throws them less far
+        const speed = this.tether.clotheslineKnockback * (14 / enemy.bodyRadius);
+        enemy.knockBack({ x: perpX * sign * speed, y: perpY * sign * speed });
 
         // Trigger visual flash
         this.tether.triggerFlash();
@@ -436,8 +451,16 @@ export class CombatSystem {
     return this.spawnSystem.enemies.find((e) => e.body === body) ?? null;
   }
 
+  /** Looks through Kitty's shots and everything the bosses throw */
   private findProjectileByBody(body: MatterJS.BodyType): Projectile | null {
-    return this.projectiles.find((p) => p.body === body) ?? null;
+    const own = this.projectiles.find((p) => p.body === body);
+    if (own) return own;
+    for (const enemy of this.spawnSystem.enemies) {
+      if (!(enemy instanceof EnemyExLover)) continue;
+      const thrown = enemy.getProjectiles().find((p) => p.body === body);
+      if (thrown) return thrown;
+    }
+    return null;
   }
 
   destroy(): void {

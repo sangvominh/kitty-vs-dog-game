@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import type { Player } from './Player';
 import { useGameStore } from '../state/gameStore';
 import { COLOR, DEPTH } from '../visuals';
-
-const Matter = (Phaser.Physics.Matter as any).Matter as any;
+import { Body } from '../matter';
+import { matchClock } from '../matchClock';
 
 interface Point {
   x: number;
@@ -84,6 +84,15 @@ export class Tether {
     return false;
   }
 
+  /** Mend the rope, tying it again if it had snapped. */
+  repair(amount: number): void {
+    this.durability = Math.min(this.maxDurability, this.durability + amount);
+    this.broken = false;
+    const store = useGameStore.getState();
+    store.setTetherDurability(this.durability);
+    store.setTetherBroken(false);
+  }
+
   /**
    * Enforce rope physics — called every frame after physics step.
    * - Players can freely move between 0 and restLength (no force).
@@ -111,44 +120,36 @@ export class Tether {
       const midY = (posA.y + posB.y) / 2;
       const halfMax = this.maxDistance / 2;
 
-      Matter.Body.setPosition(this.playerA.body, {
+      Body.setPosition(this.playerA.body, {
         x: midX - nx * halfMax,
         y: midY - ny * halfMax,
       });
-      Matter.Body.setPosition(this.playerB.body, {
+      Body.setPosition(this.playerB.body, {
         x: midX + nx * halfMax,
         y: midY + ny * halfMax,
       });
 
-      // Kill outward velocity
+      // The taut rope makes them share their speed along it, so one drags the other
       const velA = this.playerA.body.velocity;
-      const dotA = velA.x * -nx + velA.y * -ny;
-      if (dotA > 0) {
-        Matter.Body.setVelocity(this.playerA.body, {
-          x: velA.x + dotA * nx,
-          y: velA.y + dotA * ny,
-        });
-      }
-
       const velB = this.playerB.body.velocity;
-      const dotB = velB.x * nx + velB.y * ny;
-      if (dotB > 0) {
-        Matter.Body.setVelocity(this.playerB.body, {
-          x: velB.x - dotB * nx,
-          y: velB.y - dotB * ny,
-        });
+      const alongA = velA.x * nx + velA.y * ny;
+      const alongB = velB.x * nx + velB.y * ny;
+      if (alongB > alongA) {
+        const change = (alongB - alongA) / 2;
+        Body.setVelocity(this.playerA.body, { x: velA.x + change * nx, y: velA.y + change * ny });
+        Body.setVelocity(this.playerB.body, { x: velB.x - change * nx, y: velB.y - change * ny });
       }
     } else {
       // Elastic zone (restLength < dist <= maxDistance)
-      // Gentle inward pull that increases with stretch
+      // Inward pull that increases with stretch, and springs them back when they let go
       const stretch = (dist - this.restLength) / (this.maxDistance - this.restLength);
-      const pullStrength = stretch * 0.0015; // Gradual pull force
+      const pullStrength = stretch * 0.003;
 
-      Matter.Body.applyForce(this.playerA.body, posA, {
+      Body.applyForce(this.playerA.body, posA, {
         x: nx * pullStrength,
         y: ny * pullStrength,
       });
-      Matter.Body.applyForce(this.playerB.body, posB, {
+      Body.applyForce(this.playerB.body, posB, {
         x: -nx * pullStrength,
         y: -ny * pullStrength,
       });
@@ -174,7 +175,7 @@ export class Tether {
 
     const posA = this.playerA.body.position;
     const posB = this.playerB.body.position;
-    const now = this.scene.time.now;
+    const now = matchClock.now;
     const stretch = Math.min(this.currentLength / this.maxDistance, 1);
 
     let color: number = COLOR.threadLight;
@@ -243,7 +244,7 @@ export class Tether {
 
   private drawLooseEnd(player: Player, side: number): void {
     const { x, y } = player.body.position;
-    const sway = Math.sin(this.scene.time.now * 0.004 + side) * 6;
+    const sway = Math.sin(matchClock.now * 0.004 + side) * 6;
     this.strokeRope(
       { x, y: y + 10 },
       { x: x + side * 34, y: y + 12 },

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { EnemyType } from '../entities/Enemy';
 import type { EnemyExLover } from '../entities/EnemyExLover';
+import type { Tether } from '../entities/Tether';
 import type { SpawnSystem } from './SpawnSystem';
 import type { SpriteProgressionSystem } from './SpriteProgressionSystem';
 import { useGameStore } from '../state/gameStore';
@@ -15,7 +16,7 @@ interface WaveConfig {
 
 const WAVE_TABLE: WaveConfig[] = [
   { spawnInterval: 3000, batchSize: 1, enemyTypes: ['bill'], hasBoss: false }, // Wave 1
-  { spawnInterval: 2500, batchSize: 2, enemyTypes: ['bill'], hasBoss: false }, // Wave 2
+  { spawnInterval: 2500, batchSize: 2, enemyTypes: ['bill', 'deadline'], hasBoss: false }, // Wave 2
   { spawnInterval: 2200, batchSize: 2, enemyTypes: ['bill', 'deadline'], hasBoss: false }, // Wave 3
   { spawnInterval: 2000, batchSize: 2, enemyTypes: ['bill', 'deadline'], hasBoss: false }, // Wave 4
   { spawnInterval: 1800, batchSize: 3, enemyTypes: ['bill', 'deadline'], hasBoss: true }, // Wave 5
@@ -28,25 +29,30 @@ const WAVE_TABLE: WaveConfig[] = [
 
 export class WaveSystem {
   public scene: Phaser.Scene;
-  public paused: boolean = false;
   public bossActive: boolean = false;
   public currentBoss: EnemyExLover | null = null;
 
   private spawnSystem: SpawnSystem;
+  private tether: Tether;
   private spriteProgression: SpriteProgressionSystem | null = null;
   private waveNumber: number = 1;
-  private waveStartTime: number;
   private waveDuration: number;
-  private lastWaveTime: number;
+  private lastWaveTime: number = 0;
+  /** A boss came due while another was alive; it arrives once that one is defeated */
+  private bossPending: boolean = false;
   private difficulty: DifficultyLevel;
 
-  constructor(scene: Phaser.Scene, spawnSystem: SpawnSystem, difficultyId?: DifficultyId) {
+  constructor(
+    scene: Phaser.Scene,
+    spawnSystem: SpawnSystem,
+    tether: Tether,
+    difficultyId?: DifficultyId,
+  ) {
     this.scene = scene;
     this.spawnSystem = spawnSystem;
+    this.tether = tether;
     this.difficulty = getDifficulty(difficultyId ?? 'binh-thuong');
     this.waveDuration = this.difficulty.waveDuration;
-    this.waveStartTime = scene.time.now;
-    this.lastWaveTime = scene.time.now;
 
     // Apply difficulty to spawn system
     this.spawnSystem.activeCap = this.difficulty.activeCap;
@@ -69,8 +75,6 @@ export class WaveSystem {
   }
 
   update(time: number): void {
-    if (this.paused) return;
-
     // Check for wave transition
     if (time - this.lastWaveTime >= this.waveDuration) {
       this.advanceWave(time);
@@ -78,11 +82,8 @@ export class WaveSystem {
 
     // Update boss FSM if active
     if (this.bossActive && this.currentBoss?.active) {
-      const kitty = (this.scene as any).kitty;
-      const doggo = (this.scene as any).doggo;
-      const midX = (kitty.x + doggo.x) / 2;
-      const midY = (kitty.y + doggo.y) / 2;
-      this.currentBoss.setTarget(midX, midY);
+      const target = this.tether.getMidpoint();
+      this.currentBoss.setTarget(target.x, target.y);
       this.currentBoss.updateFSM(time);
     }
 
@@ -90,6 +91,7 @@ export class WaveSystem {
     if (this.bossActive && this.currentBoss && !this.currentBoss.active) {
       this.bossActive = false;
       this.currentBoss = null;
+      if (this.bossPending) this.requestBossSpawn();
     }
   }
 
@@ -100,23 +102,13 @@ export class WaveSystem {
     const store = useGameStore.getState();
     store.setWaveNumber(this.waveNumber);
 
-    // Notify sprite progression system
-    if (this.spriteProgression) {
-      this.spriteProgression.onWaveAdvance(this.waveNumber);
+    for (const enemy of this.spawnSystem.getActiveEnemies()) {
+      this.spriteProgression?.updateEnemyTexture(enemy, this.waveNumber);
     }
 
     this.applyWaveConfig();
 
-    // Check for boss spawn — use wave table for first 8 waves, then difficulty frequency
-    const waveConfig = this.getWaveConfig();
-    const shouldSpawnBoss =
-      this.waveNumber <= WAVE_TABLE.length
-        ? waveConfig.hasBoss
-        : waveConfig.hasBoss || this.waveNumber % this.difficulty.bossFrequency === 0;
-
-    if (shouldSpawnBoss && !this.bossActive) {
-      this.requestBossSpawn();
-    }
+    if (this.getWaveConfig().hasBoss) this.requestBossSpawn();
   }
 
   private getWaveConfig(): WaveConfig {
@@ -162,10 +154,10 @@ export class WaveSystem {
   }
 
   private requestBossSpawn(): void {
-    if (this.bossActive) return;
+    this.bossPending = this.bossActive;
+    if (this.bossPending) return;
 
-    // SpawnSystem will handle the actual boss creation
-    // For now, signal that a boss should spawn
+    // GameScene listens, and SpawnSystem creates the boss
     this.scene.events.emit('spawn-boss');
   }
 
@@ -176,15 +168,5 @@ export class WaveSystem {
 
   destroy(): void {
     // Cleanup
-  }
-
-  /**
-   * Shift internal time references forward by pauseDuration so that
-   * time spent in level-up / game-over screens does not count toward
-   * wave progression.
-   */
-  compensatePause(pauseDuration: number): void {
-    this.lastWaveTime += pauseDuration;
-    this.waveStartTime += pauseDuration;
   }
 }

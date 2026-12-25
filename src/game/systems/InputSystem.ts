@@ -1,10 +1,7 @@
 import Phaser from 'phaser';
 import type { Player } from '../entities/Player';
 import { touchSticks } from '../touchInput';
-
-// Phaser's types leave out the Matter library it bundles
-const { Body } = (Phaser.Physics.Matter as unknown as { Matter: { Body: typeof MatterJS.Body } })
-  .Matter;
+import { Body } from '../matter';
 
 export class InputSystem {
   private scene: Phaser.Scene;

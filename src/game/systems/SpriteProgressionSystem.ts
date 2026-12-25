@@ -1,163 +1,105 @@
 /**
- * SpriteProgressionSystem — manages action-based sprite texture swaps.
- * Swaps player textures based on their current action state (idle, run, attack, hurt, death).
- * Swaps boss textures based on FSM state and boss level.
+ * SpriteProgressionSystem — picks which uploaded image each character shows.
+ * The level in the list follows the pair's level for players, the wave for Bill and Deadline,
+ * and the number of bosses met for the boss. Within a level, the current action decides.
  */
 
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
+import { AssetManifest } from '../assets/AssetManifest';
 import type { Player } from '../entities/Player';
 import type { Enemy } from '../entities/Enemy';
 import type { EnemyExLover, BossState } from '../entities/EnemyExLover';
+import { useGameStore } from '../state/gameStore';
 import {
-  DEFAULT_DISPLAY_SIZES,
+  CUSTOM_SPRITE_SIZE,
+  WAVES_PER_ENEMY_LEVEL,
   textureKeyFor,
   type EntityId,
   type ActionState,
 } from '../state/spriteTypes';
 import { fitSprite } from '../visuals';
 
+const DEFAULT_ART: Record<EntityId, string> = {
+  kitty: 'kitty',
+  doggo: 'doggo',
+  bill: 'enemy-bill',
+  deadline: 'enemy-deadline',
+  boss: 'enemy-ex-lover',
+};
+
+const BOSS_ACTIONS: Record<BossState, ActionState> = {
+  SPAWN: 'idle',
+  CHASE: 'run',
+  ATTACK: 'attack',
+  COOLDOWN: 'idle',
+  STUNNED: 'hurt',
+};
+
 /**
- * Apply the correct custom display size to a sprite for a given entity type.
- * Preserves aspect ratio.
+ * Texture of the uploaded image to show, or null for the default art. Starts at the requested
+ * level and goes down until a level has an image for the action, or an idle one to stand in.
  */
-export function applyCustomSpriteSize(sprite: Phaser.GameObjects.Sprite, entityId: EntityId): void {
-  const { customWidth, customHeight } = DEFAULT_DISPLAY_SIZES[entityId];
-  fitSprite(sprite, customWidth, customHeight);
+export function findCustomTexture(
+  textures: Phaser.Textures.TextureManager,
+  entityId: EntityId,
+  levelIndex: number,
+  action: ActionState,
+): string | null {
+  for (let level = levelIndex; level >= 0; level--) {
+    for (const candidate of [action, 'idle'] as const) {
+      const key = textureKeyFor(entityId, level, candidate);
+      if (textures.exists(key)) return key;
+    }
+  }
+  return null;
 }
 
-/** Map boss FSM state to ActionState */
-function bossStateToAction(fsmState: BossState): ActionState {
-  switch (fsmState) {
-    case 'SPAWN':
-      return 'idle';
-    case 'CHASE':
-      return 'run';
-    case 'ATTACK':
-      return 'attack';
-    case 'COOLDOWN':
-      return 'idle';
-    case 'STUNNED':
-      return 'hurt';
-    default:
-      return 'idle';
+/** Show the right image on a sprite, at the right size. Does nothing if it is showing already. */
+export function applyCharacterTexture(
+  sprite: Phaser.GameObjects.Sprite,
+  entityId: EntityId,
+  levelIndex: number,
+  action: ActionState,
+): void {
+  const customKey = findCustomTexture(sprite.scene.textures, entityId, levelIndex, action);
+  const key = customKey ?? DEFAULT_ART[entityId];
+  if (sprite.texture.key === key) return;
+
+  sprite.setTexture(key);
+  if (customKey) {
+    fitSprite(sprite, CUSTOM_SPRITE_SIZE[entityId], CUSTOM_SPRITE_SIZE[entityId]);
+  } else {
+    fitSprite(sprite, AssetManifest[key].width, AssetManifest[key].height);
   }
 }
 
 export class SpriteProgressionSystem {
-  private scene: Phaser.Scene;
   private kitty: Player;
   private doggo: Player;
 
-  // Track last applied texture keys to avoid redundant swaps
-  private lastTextureKey: Map<string, string> = new Map();
-
-  constructor(scene: Phaser.Scene, kitty: Player, doggo: Player) {
-    this.scene = scene;
+  constructor(kitty: Player, doggo: Player) {
     this.kitty = kitty;
     this.doggo = doggo;
   }
 
-  /**
-   * Called every frame from GameScene.update() to sync player action textures.
-   */
+  /** Called every frame, so a level-up shows at once */
   updatePlayerTextures(): void {
-    this.applyActionTexture(this.kitty, 'kitty', 0, this.kitty.currentAction);
-    this.applyActionTexture(this.doggo, 'doggo', 0, this.doggo.currentAction);
-  }
-
-  /**
-   * Called by LevelUpSystem after an upgrade is applied.
-   * For the new system, this just ensures the correct action texture is shown.
-   */
-  onLevelUp(_playerId: string, _newLevel: number): void {
-    // Action-based textures are already updated each frame in updatePlayerTextures().
-    // Level-up doesn't change texture anymore — textures change by action state.
-  }
-
-  /**
-   * Called by WaveSystem when wave number increments.
-   */
-  onWaveAdvance(_newWave: number): void {
-    // No-op — boss textures are applied per-frame by updateBossTexture().
-  }
-
-  /**
-   * Apply the correct action-based texture to an enemy boss.
-   * @param bossLevel - which boss level sprite set to use (0-indexed)
-   */
-  updateBossTexture(enemy: EnemyExLover, bossLevel: number): void {
-    const action = bossStateToAction(enemy.fsmState);
-    this.applyActionTextureToEnemy(enemy, 'boss', this.availableBossLevel(bossLevel), action);
-  }
-
-  /**
-   * Called when an enemy is activated/spawned.
-   * For regular enemies (bill/deadline), no custom textures are applied.
-   * For boss (ex-lover), uses updateBossTexture instead.
-   */
-  updateEnemyTexture(_enemy: Enemy, _waveNumber: number): void {
-    // Regular enemies don't have custom action sprites anymore.
-    // Boss textures are handled separately via updateBossTexture().
-  }
-
-  /**
-   * Apply action texture to a player sprite if available.
-   */
-  private applyActionTexture(
-    player: Player,
-    entityId: EntityId,
-    levelIndex: number,
-    action: ActionState,
-  ): void {
-    const textureKey = textureKeyFor(entityId, levelIndex, action);
-    const cacheKey = `${entityId}-player`;
-
-    // Skip if same texture already applied
-    if (this.lastTextureKey.get(cacheKey) === textureKey) return;
-
-    if (this.scene.textures.exists(textureKey)) {
-      player.sprite.setTexture(textureKey);
-      applyCustomSpriteSize(player.sprite, entityId);
-      this.lastTextureKey.set(cacheKey, textureKey);
-    } else {
-      // Try falling back to idle texture
-      const idleKey = textureKeyFor(entityId, levelIndex, 'idle');
-      if (action !== 'idle' && this.scene.textures.exists(idleKey)) {
-        if (this.lastTextureKey.get(cacheKey) !== idleKey) {
-          player.sprite.setTexture(idleKey);
-          applyCustomSpriteSize(player.sprite, entityId);
-          this.lastTextureKey.set(cacheKey, idleKey);
-        }
-      }
-      // If no custom textures at all, keep the default geometric texture
+    const levelIndex = useGameStore.getState().level - 1;
+    for (const player of [this.kitty, this.doggo]) {
+      applyCharacterTexture(player.sprite, player.id, levelIndex, player.currentAction);
     }
   }
 
-  /**
-   * Apply action texture to a boss enemy sprite if available.
-   */
-  private applyActionTextureToEnemy(
-    enemy: Enemy,
-    entityId: EntityId,
-    levelIndex: number,
-    action: ActionState,
-  ): void {
-    const actionKey = textureKeyFor(entityId, levelIndex, action);
-    const idleKey = textureKeyFor(entityId, levelIndex, 'idle');
-    const textureKey = this.scene.textures.exists(actionKey) ? actionKey : idleKey;
-
-    // Bosses are pooled, so compare with what this sprite shows rather than a shared cache
-    if (enemy.sprite.texture.key === textureKey || !this.scene.textures.exists(textureKey)) return;
-
-    enemy.sprite.setTexture(textureKey);
-    applyCustomSpriteSize(enemy.sprite, entityId);
+  /** @param bossIndex - how many bosses came before this one in the match */
+  updateBossTexture(boss: EnemyExLover, bossIndex: number): void {
+    applyCharacterTexture(boss.sprite, 'boss', bossIndex, BOSS_ACTIONS[boss.fsmState]);
   }
 
-  /** The highest uploaded boss level that is not above the requested one */
-  private availableBossLevel(bossLevel: number): number {
-    for (let level = bossLevel; level > 0; level--) {
-      if (this.scene.textures.exists(textureKeyFor('boss', level, 'idle'))) return level;
-    }
-    return 0;
+  /** Called when an enemy spawns, and for those already on screen when a wave begins */
+  updateEnemyTexture(enemy: Enemy, waveNumber: number): void {
+    // Bosses follow updateBossTexture() instead
+    if (enemy.type === 'ex-lover') return;
+    const levelIndex = Math.floor((waveNumber - 1) / WAVES_PER_ENEMY_LEVEL);
+    applyCharacterTexture(enemy.sprite, enemy.type, levelIndex, 'idle');
   }
 }

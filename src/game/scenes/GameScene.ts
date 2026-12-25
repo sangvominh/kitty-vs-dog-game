@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { matchClock } from '../matchClock';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { CATEGORY, MASK } from '../entities/CollisionCategories';
 import { Player } from '../entities/Player';
@@ -11,14 +12,18 @@ import { LoveReloadSystem } from '../systems/LoveReloadSystem';
 import { WaveSystem } from '../systems/WaveSystem';
 import { LevelUpSystem } from '../systems/LevelUpSystem';
 import { DamageNumberSystem } from '../systems/DamageNumberSystem';
-import { SpriteProgressionSystem, applyCustomSpriteSize } from '../systems/SpriteProgressionSystem';
+import { SpriteProgressionSystem } from '../systems/SpriteProgressionSystem';
 import { LevelUpVFXSystem } from '../systems/LevelUpVFXSystem';
 import { BackgroundRenderer } from '../systems/BackgroundRenderer';
 import { EffectsSystem } from '../systems/EffectsSystem';
 import { useGameStore } from '../state/gameStore';
-import { textureKeyFor } from '../state/spriteTypes';
 import { useSettingsStore } from '../../lib/settingsStore';
-import { getDifficulty } from '../state/difficultyConfig';
+import { coinsToFinishLevel, getDifficulty } from '../state/difficultyConfig';
+
+/** Length of one simulation step, in ms */
+const STEP = 1000 / 60;
+/** On a very slow device the match slows down rather than taking more than this many steps a frame */
+const MAX_STEPS_PER_FRAME = 10;
 
 export class GameScene extends Phaser.Scene {
   public kitty!: Player;
@@ -34,12 +39,9 @@ export class GameScene extends Phaser.Scene {
   public spriteProgression!: SpriteProgressionSystem;
   public vfxSystem!: LevelUpVFXSystem;
 
-  // Timer tracking
-  private gameStartTime: number = 0;
+  /** Real time that has passed but is not simulated yet, in ms */
+  private pendingTime: number = 0;
   private lastTimerSecond: number = -1;
-  private lastGameState: string = 'playing';
-  private pauseStartTime: number = 0;
-  private totalPausedTime: number = 0;
 
   // Bosses met this run; picks which uploaded boss sprite set to show
   private bossCount: number = 0;
@@ -49,9 +51,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    // Phaser sets this clock at game boot and next updates it after create(). Sync it now, or a
-    // second run counts all the time since page load as already played.
-    this.time.now = this.game.loop.time;
+    matchClock.now = 0;
 
     // Reset store on fresh game
     useGameStore.getState().reset();
@@ -60,9 +60,7 @@ export class GameScene extends Phaser.Scene {
     const difficultyId = useSettingsStore.getState().difficultyId;
     const difficulty = getDifficulty(difficultyId);
     useGameStore.getState().setMaxHealth(difficulty.playerMaxHealth);
-    useGameStore
-      .getState()
-      .setNextLevelThreshold(Math.round(10 * difficulty.xpThresholdMultiplier));
+    useGameStore.getState().setNextLevelThreshold(coinsToFinishLevel(1, difficulty));
 
     // Draw background scenery (must be first so everything renders on top)
     const bgRenderer = new BackgroundRenderer(this);
@@ -91,9 +89,6 @@ export class GameScene extends Phaser.Scene {
     // Create tether between players
     this.tether = new Tether(this, this.kitty, this.doggo);
 
-    // Apply custom sprites from spriteStore if available
-    this.applyCustomCharacterSprites();
-
     new ArenaCamera(this, this.kitty, this.doggo);
 
     // Create input system
@@ -120,10 +115,10 @@ export class GameScene extends Phaser.Scene {
     this.combatSystem.setLoveReloadSystem(this.loveReloadSystem);
 
     // Create wave system (with difficulty)
-    this.waveSystem = new WaveSystem(this, this.spawnSystem, difficultyId);
+    this.waveSystem = new WaveSystem(this, this.spawnSystem, this.tether, difficultyId);
 
     // Create sprite progression system
-    this.spriteProgression = new SpriteProgressionSystem(this, this.kitty, this.doggo);
+    this.spriteProgression = new SpriteProgressionSystem(this.kitty, this.doggo);
 
     // Create VFX system
     this.vfxSystem = new LevelUpVFXSystem(this);
@@ -140,9 +135,6 @@ export class GameScene extends Phaser.Scene {
       this.kitty,
       this.doggo,
       this.tether,
-      this.spawnSystem,
-      this.waveSystem,
-      this.spriteProgression,
       this.vfxSystem,
     );
 
@@ -163,9 +155,6 @@ export class GameScene extends Phaser.Scene {
 
     this.cameras.main.fadeIn(250, 27, 16, 54);
 
-    // Record game start time
-    this.gameStartTime = this.time.now;
-
     // Sync tether durability to store
     const store = useGameStore.getState();
     store.setTetherDurability(this.tether.durability);
@@ -173,113 +162,85 @@ export class GameScene extends Phaser.Scene {
     console.log('[GameScene] create() complete — all systems initialized');
   }
 
-  update(time: number): void {
-    const store = useGameStore.getState();
-
-    // Level-up system runs in both 'playing' and 'level-up' states
-    this.levelUpSystem.update();
-
-    // Track pause time for timer sync (level-up / paused / game-over)
-    if (store.gameState !== 'playing') {
-      if (this.lastGameState === 'playing') {
-        this.freeze(time);
-      }
-      this.lastGameState = store.gameState;
+  update(): void {
+    if (useGameStore.getState().gameState === 'level-up') this.levelUpSystem.update();
+    if (useGameStore.getState().gameState !== 'playing') {
+      this.pendingTime = 0;
       return;
     }
 
-    // Just resumed from pause — compensate timing systems
-    if (this.lastGameState !== 'playing') {
-      const pauseDuration = time - this.pauseStartTime;
-      this.totalPausedTime += pauseDuration;
-      this.waveSystem.compensatePause(pauseDuration);
-      this.spawnSystem.compensatePause(pauseDuration);
-      this.lastGameState = 'playing';
-      this.matter.world.resume();
+    // Fixed steps, so the match runs at the same speed whatever the frame rate
+    this.pendingTime = Math.min(
+      this.pendingTime + this.game.loop.rawDelta,
+      STEP * MAX_STEPS_PER_FRAME,
+    );
+    while (this.pendingTime >= STEP && useGameStore.getState().gameState === 'playing') {
+      this.pendingTime -= STEP;
+      this.step();
     }
 
-    // Update input
-    this.inputSystem.update();
+    this.draw();
+  }
 
-    // Update players
+  /** Advance the match by one step */
+  private step(): void {
+    matchClock.now += STEP;
+    const time = matchClock.now;
+
+    // Runs the collision handlers of CombatSystem
+    this.matter.world.step(STEP);
+    if (useGameStore.getState().health <= 0) {
+      this.endMatch();
+      return;
+    }
+
+    this.inputSystem.update();
     this.kitty.update(time);
     this.doggo.update(time);
-
-    // Update action-based sprite textures
-    this.spriteProgression.updatePlayerTextures();
-
-    // Sync passive ammo regen to store
-    store.setKittyAmmo(this.kitty.ammo);
-    store.setDoggoStamina(this.doggo.ammo);
-
-    // Enforce tether max distance
     this.tether.enforceMaxDistance();
-
-    // Render tether
-    this.tether.render();
-
-    // Update spawn system
     this.spawnSystem.update(time);
-
-    // Update combat system
     this.combatSystem.update(time);
-
-    // Update damage numbers
-    this.damageNumbers.update();
-
-    // Update love reload system (proximity healing)
     this.loveReloadSystem.update(time);
-
-    // Update wave system
     this.waveSystem.update(time);
+    // Last, because it can stop the match to ask for an upgrade
+    this.levelUpSystem.update();
+  }
 
+  /** Bring everything that is only drawn or displayed up to date, once per frame */
+  private draw(): void {
+    const store = useGameStore.getState();
+
+    this.spriteProgression.updatePlayerTextures();
     const boss = this.waveSystem.currentBoss;
     if (boss?.active) this.spriteProgression.updateBossTexture(boss, this.bossCount - 1);
 
-    // Update game timer (excluding paused time)
-    const elapsed = time - this.gameStartTime - this.totalPausedTime;
-    const currentSecond = Math.floor(elapsed / 1000);
+    this.tether.render();
+    this.damageNumbers.update();
+
+    // Passive regen changes ammo outside the store
+    store.setKittyAmmo(this.kitty.ammo);
+    store.setDoggoStamina(this.doggo.ammo);
+
+    const currentSecond = Math.floor(matchClock.now / 1000);
     if (currentSecond !== this.lastTimerSecond) {
       this.lastTimerSecond = currentSecond;
-      store.setElapsedTime(elapsed);
-    }
-
-    // Check game over
-    if (store.health <= 0) {
-      store.setGameState('game-over');
-      this.scene.start('GameOverScene', {
-        fallen: [this.kitty, this.doggo].map(({ id, x, y }) => ({ id, x, y })),
-      });
+      store.setElapsedTime(matchClock.now);
     }
   }
 
-  /** Note when the pause began, and stop bodies from drifting (and using battery) until it ends */
-  private freeze(time: number): void {
-    this.pauseStartTime = time;
-    this.matter.world.pause();
+  private endMatch(): void {
+    const store = useGameStore.getState();
+    store.setElapsedTime(matchClock.now);
+    store.setGameState('game-over');
+    this.scene.start('GameOverScene', {
+      fallen: [this.kitty, this.doggo].map(({ id, x, y }) => ({ id, x, y })),
+      level: store.level,
+    });
   }
 
   private pauseMatch(): void {
     const store = useGameStore.getState();
-    if (store.gameState !== 'playing') return;
-    store.setGameState('paused');
-    // Phaser stops calling update() while hidden, so record the time here
-    this.freeze(this.time.now);
-    this.lastGameState = 'paused';
-  }
-
-  /**
-   * Apply custom character sprites from spriteStore if available.
-   * Uses idle action from level 0 as the initial texture.
-   */
-  private applyCustomCharacterSprites(): void {
-    for (const player of [this.kitty, this.doggo]) {
-      const textureKey = textureKeyFor(player.id, 0, 'idle');
-      if (this.textures.exists(textureKey)) {
-        player.sprite.setTexture(textureKey);
-        applyCustomSpriteSize(player.sprite, player.id);
-      }
-    }
+    if (store.gameState === 'playing') store.setGameState('paused');
   }
 
   private createBoundaries(): void {

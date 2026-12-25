@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../game/state/gameStore';
 import { useSettingsStore } from '../lib/settingsStore';
-import { getDifficulty } from '../game/state/difficultyConfig';
+import { coinsToFinishLevel, getDifficulty } from '../game/state/difficultyConfig';
+import { useSpriteStore } from '../game/state/spriteStore';
 import { formatTime } from './formatTime';
 
 export function HUD() {
@@ -38,13 +39,10 @@ export function HUD() {
   const healthPct = maxHealth > 0 ? (health / maxHealth) * 100 : 0;
   const tetherPct = maxTetherDurability > 0 ? (tetherDurability / maxTetherDurability) * 100 : 0;
   const lowHealth = healthPct <= 30;
-  const healing = playersTouching && !tetherBroken && health < maxHealth;
+  const healing = playersTouching && health < maxHealth;
 
   // Coins are never spent, so progress runs from the previous level's threshold.
-  const previousThreshold =
-    level > 1
-      ? Math.round(10 * (level - 1) * getDifficulty(difficultyId).xpThresholdMultiplier)
-      : 0;
+  const previousThreshold = coinsToFinishLevel(level - 1, getDifficulty(difficultyId));
   const xpRange = nextLevelThreshold - previousThreshold;
   const xpPct =
     xpRange > 0 ? Math.max(0, Math.min(100, ((coins - previousThreshold) / xpRange) * 100)) : 0;
@@ -57,6 +55,8 @@ export function HUD() {
       {lowHealth && gameState === 'playing' && (
         <div className="absolute inset-0 shadow-[inset_0_0_90px_var(--color-thread)] motion-safe:animate-pulse" />
       )}
+
+      <MissingImagesNotice />
 
       <div className="relative flex flex-wrap items-start justify-between gap-2 p-2 sm:flex-nowrap sm:p-3">
         {/* Health and the thread between the two players */}
@@ -86,7 +86,9 @@ export function HUD() {
             <div className="mt-1.5 flex items-center gap-2 text-sm font-bold tabular-nums">
               <PlayerAmmo sprite="assets/kitty.svg" label="Đạn của Kitty" value={kittyAmmo} />
               {tetherBroken ? (
-                <span className="flex-1 text-center text-xs text-stage-thread">Dây đã đứt</span>
+                <span className="flex-1 text-center text-xs text-stage-thread">
+                  Dây đứt, ôm để nối
+                </span>
               ) : (
                 <div
                   role="progressbar"
@@ -164,6 +166,27 @@ export function HUD() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Tells the player why a character does not look the way they set it up */
+function MissingImagesNotice() {
+  const missing = useSpriteStore((s) => s.missingImages);
+
+  useEffect(() => {
+    if (missing === 0) return;
+    const timer = setTimeout(() => useSpriteStore.setState({ missingImages: 0 }), 8000);
+    return () => clearTimeout(timer);
+  }, [missing]);
+
+  if (missing === 0) return null;
+  return (
+    <p
+      role="status"
+      className="hud-plate absolute inset-x-0 top-44 mx-auto w-fit max-w-[90%] px-4 py-2 text-center text-sm font-bold sm:top-28"
+    >
+      Không tìm thấy {missing} ảnh bạn đã tải lên, nên game dùng hình thay thế.
+    </p>
   );
 }
 

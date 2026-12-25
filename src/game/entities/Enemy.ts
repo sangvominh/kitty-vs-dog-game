@@ -3,10 +3,11 @@ import { CATEGORY, MASK } from './CollisionCategories';
 import type { PlayerId } from './Player';
 import { AssetManifest } from '../assets/AssetManifest';
 import { DEPTH, fitSprite, setRelativeScale } from '../visuals';
-
-const Matter = (Phaser.Physics.Matter as any).Matter as any;
+import { Body } from '../matter';
+import { matchClock } from '../matchClock';
 
 const HIT_FLASH_MS = 90;
+const KNOCKBACK_MS = 250;
 
 export type EnemyType = 'bill' | 'deadline' | 'ex-lover';
 
@@ -40,7 +41,8 @@ export class Enemy {
   public lastHitTimestamps: Map<PlayerId, number> = new Map();
 
   // Clothesline cooldown
-  public lastClotheslineHit: number = 0;
+  public lastClotheslineHit: number = -Infinity;
+  private knockbackUntil: number = 0;
 
   private textureKey: string;
 
@@ -87,10 +89,11 @@ export class Enemy {
     this.health = Math.floor(this.maxHealth * healthMultiplier);
     this.movementSpeed = this.baseMovementSpeed * speedMultiplier;
     this.lastHitTimestamps.clear();
-    this.lastClotheslineHit = 0;
+    this.lastClotheslineHit = -Infinity;
+    this.knockbackUntil = 0;
 
-    Matter.Body.setPosition(this.body, { x, y });
-    Matter.Body.setStatic(this.body, false);
+    Body.setPosition(this.body, { x, y });
+    Body.setStatic(this.body, false);
     this.body.collisionFilter.mask = MASK.ENEMY;
 
     this.flashUntil = 0;
@@ -100,8 +103,8 @@ export class Enemy {
 
   deactivate(): void {
     this.active = false;
-    Matter.Body.setStatic(this.body, true);
-    Matter.Body.setVelocity(this.body, { x: 0, y: 0 });
+    Body.setStatic(this.body, true);
+    Body.setVelocity(this.body, { x: 0, y: 0 });
     this.body.collisionFilter.mask = 0;
     this.sprite.setVisible(false);
   }
@@ -114,8 +117,18 @@ export class Enemy {
     return this.body.position.y;
   }
 
+  /** Throw the enemy in the given direction; it cannot steer until the push wears off. */
+  knockBack(velocity: { x: number; y: number }): void {
+    this.knockbackUntil = matchClock.now + KNOCKBACK_MS;
+    Body.setVelocity(this.body, velocity);
+  }
+
+  get isKnockedBack(): boolean {
+    return matchClock.now < this.knockbackUntil;
+  }
+
   seekTarget(targetX: number, targetY: number): void {
-    if (!this.active) return;
+    if (!this.active || this.isKnockedBack) return;
 
     const dx = targetX - this.x;
     const dy = targetY - this.y;
@@ -124,18 +137,18 @@ export class Enemy {
     if (dist > 1) {
       const vx = (dx / dist) * this.movementSpeed;
       const vy = (dy / dist) * this.movementSpeed;
-      Matter.Body.setVelocity(this.body, { x: vx, y: vy });
+      Body.setVelocity(this.body, { x: vx, y: vy });
     }
   }
 
   takeDamage(amount: number): boolean {
     this.health -= amount;
-    this.flashUntil = this.scene.time.now + HIT_FLASH_MS;
+    this.flashUntil = matchClock.now + HIT_FLASH_MS;
     return this.health <= 0;
   }
 
   canHitPlayer(playerId: PlayerId, currentTime: number, cooldown: number = 1000): boolean {
-    const lastHit = this.lastHitTimestamps.get(playerId) ?? 0;
+    const lastHit = this.lastHitTimestamps.get(playerId) ?? -Infinity;
     return currentTime - lastHit >= cooldown;
   }
 
@@ -147,7 +160,7 @@ export class Enemy {
     if (!this.active) return;
     this.sprite.setPosition(this.body.position.x, this.body.position.y);
 
-    const time = this.scene.time.now;
+    const time = matchClock.now;
     this.animate(time + this.animationOffset);
 
     if (time < this.flashUntil) {

@@ -1,17 +1,18 @@
 import Phaser from 'phaser';
 import { AssetManifest } from '../assets/AssetManifest';
 import type { PlayerId } from '../entities/Player';
-import { textureKeyFor } from '../state/spriteTypes';
 import { useBackgroundStore } from '../state/backgroundStore';
 import { showWholeArena } from '../systems/ArenaCamera';
 import { BRIGHT_BACKGROUNDS } from '../systems/backgroundPainters';
 import { BackgroundRenderer } from '../systems/BackgroundRenderer';
-import { applyCustomSpriteSize } from '../systems/SpriteProgressionSystem';
+import { applyCharacterTexture } from '../systems/SpriteProgressionSystem';
 import { COLOR, DEPTH, fitSprite, stageColors } from '../visuals';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 
 export interface GameOverData {
   fallen?: { id: PlayerId; x: number; y: number }[];
+  /** The level the pair reached, which decides the uploaded images to show */
+  level?: number;
 }
 
 /** What stays behind the game-over screen: the arena at dusk with both players knocked over. */
@@ -38,23 +39,15 @@ export class GameOverScene extends Phaser.Scene {
       .setDepth(DEPTH.range);
 
     for (const { id, x, y } of data.fallen ?? []) {
-      this.knockOver(id, x, y);
+      this.knockOver(id, x, y, data.level ?? 1);
     }
   }
 
-  private knockOver(id: PlayerId, x: number, y: number): void {
-    const deathKey = textureKeyFor(id, 0, 'death');
-    const idleKey = textureKeyFor(id, 0, 'idle');
-    const hasDeathArt = this.textures.exists(deathKey);
-    const customKey = hasDeathArt ? deathKey : idleKey;
-    const isCustom = this.textures.exists(customKey);
-
-    const sprite = this.add.sprite(x, y, isCustom ? customKey : id).setDepth(DEPTH.player);
-    if (isCustom) {
-      applyCustomSpriteSize(sprite, id);
-    } else {
-      fitSprite(sprite, AssetManifest[id].width, AssetManifest[id].height);
-    }
+  private knockOver(id: PlayerId, x: number, y: number, level: number): void {
+    const sprite = this.add.sprite(x, y, id).setDepth(DEPTH.player);
+    fitSprite(sprite, AssetManifest[id].width, AssetManifest[id].height);
+    applyCharacterTexture(sprite, id, level - 1, 'death');
+    const hasDeathArt = sprite.texture.key.endsWith('-death');
 
     // Uploaded death art already shows the fall
     if (!hasDeathArt) {

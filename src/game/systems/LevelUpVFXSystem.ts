@@ -64,15 +64,29 @@ export class LevelUpVFXSystem {
   /**
    * Play the full level-up visual effect sequence.
    */
-  playLevelUpEffect(x: number, y: number, level: number, sprite: Phaser.GameObjects.Sprite): void {
+  playLevelUpEffect(level: number, sprite: Phaser.GameObjects.Sprite): void {
+    const { x, y } = sprite;
     const tier = getTierForLevel(level);
 
     this.playShockwave(x, y, tier.color);
     this.stars.setParticleTint(tier.color);
     this.stars.explode(tier.burstCount, x, y);
-    if (tier.hasFireTrail) this.embers.explode(24, x, y);
+    this.playTrail(sprite, tier);
     this.playLabel(x, y, level);
     this.setAura(sprite, tier);
+  }
+
+  /** Keep sparkling around the player, wherever they run, until the effect has lasted 2-3 seconds */
+  private playTrail(sprite: Phaser.GameObjects.Sprite, tier: LevelTier): void {
+    this.scene.time.addEvent({
+      delay: 200,
+      repeat: 9,
+      callback: () => {
+        this.stars.setParticleTint(tier.color);
+        this.stars.explode(Math.round(tier.burstCount / 6), sprite.x, sprite.y);
+        if (tier.hasFireTrail) this.embers.explode(8, sprite.x, sprite.y);
+      },
+    });
   }
 
   private playShockwave(x: number, y: number, color: number): void {

@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import { CATEGORY, MASK } from './CollisionCategories';
 import { AssetManifest } from '../assets/AssetManifest';
 import { DEPTH, fitSprite, setRelativeScale } from '../visuals';
-
-const Matter = (Phaser.Physics.Matter as any).Matter as any;
+import { Body } from '../matter';
+import { matchClock } from '../matchClock';
 
 export class Coin {
   public scene: Phaser.Scene;
@@ -40,14 +40,22 @@ export class Coin {
     this.active = true;
     this.value = value;
 
-    Matter.Body.setPosition(this.body, { x: clampedX, y: clampedY });
-    Matter.Body.setStatic(this.body, false);
+    Body.setPosition(this.body, { x: clampedX, y: clampedY });
+    Body.setStatic(this.body, false);
     this.body.collisionFilter.mask = MASK.COIN;
 
-    this.spawnTime = this.scene.time.now;
+    this.spawnTime = matchClock.now;
     this.sprite.setPosition(clampedX, clampedY);
     this.sprite.setVisible(true);
     this.update(this.spawnTime);
+  }
+
+  get x(): number {
+    return this.body.position.x;
+  }
+
+  get y(): number {
+    return this.body.position.y;
   }
 
   /** Pop in, then keep turning and bobbing so coins stand out from the background */
@@ -62,7 +70,7 @@ export class Coin {
 
   deactivate(): void {
     this.active = false;
-    Matter.Body.setStatic(this.body, true);
+    Body.setStatic(this.body, true);
     this.body.collisionFilter.mask = 0;
     this.sprite.setVisible(false);
   }

@@ -2,7 +2,6 @@ import { create } from 'zustand';
 
 export type GameState = 'playing' | 'paused' | 'level-up' | 'game-over';
 export type UpgradeType = 'tether-length' | 'damage' | 'speed' | 'ammo' | 'attack-speed';
-export type PlayerId = 'kitty' | 'doggo';
 
 export interface GameStore {
   // Health
@@ -37,8 +36,6 @@ export interface GameStore {
   // Level-Up Selection
   selectedUpgrade: UpgradeType | null;
   setSelectedUpgrade: (u: UpgradeType | null) => void;
-  upgradingPlayer: PlayerId | null;
-  setUpgradingPlayer: (p: PlayerId | null) => void;
 
   // Tether durability
   tetherDurability: number;
@@ -79,7 +76,6 @@ const initialState = {
   waveNumber: 1,
   gameState: 'playing' as GameState,
   selectedUpgrade: null as UpgradeType | null,
-  upgradingPlayer: null as PlayerId | null,
   tetherDurability: 100,
   maxTetherDurability: 100,
   tetherBroken: false,
@@ -100,8 +96,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setWaveNumber: (n: number) => set({ waveNumber: n }),
   setGameState: (state: GameState) => set({ gameState: state }),
   setSelectedUpgrade: (u: UpgradeType | null) => set({ selectedUpgrade: u }),
-  upgradingPlayer: null,
-  setUpgradingPlayer: (p: PlayerId | null) => set({ upgradingPlayer: p }),
   tetherDurability: 100,
   maxTetherDurability: 100,
   tetherBroken: false,
