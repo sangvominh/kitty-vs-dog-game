@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import { Enemy } from './Enemy';
 import { Projectile } from './Projectile';
 import { COLOR, DEPTH, setRelativeScale } from '../visuals';
-
-const Matter = (Phaser.Physics.Matter as any).Matter as any;
+import { Body } from '../matter';
+import { matchClock } from '../matchClock';
 
 const BAR_WIDTH = 84;
 const BAR_HEIGHT = 8;
@@ -30,6 +30,7 @@ export class EnemyExLover extends Enemy {
 
   // FSM timing
   private readonly SPAWN_DURATION = 1000;
+  private readonly ATTACK_DURATION = 400;
   private readonly ATTACK_COOLDOWN = 2000;
   private readonly STUN_DURATION = 500;
   private readonly CHASE_MIN_DIST = 200;
@@ -61,7 +62,7 @@ export class EnemyExLover extends Enemy {
     this.drawnHealth = -1;
     this.healthBar.setVisible(true);
     this.fsmState = 'SPAWN';
-    this.stateTimer = this.scene.time.now;
+    this.stateTimer = matchClock.now;
   }
 
   setTarget(midX: number, midY: number): void {
@@ -71,8 +72,8 @@ export class EnemyExLover extends Enemy {
 
   stun(): void {
     this.fsmState = 'STUNNED';
-    this.stateTimer = this.scene.time.now;
-    Matter.Body.setVelocity(this.body, { x: 0, y: 0 });
+    this.stateTimer = matchClock.now;
+    Body.setVelocity(this.body, { x: 0, y: 0 });
   }
 
   updateFSM(time: number): void {
@@ -82,7 +83,7 @@ export class EnemyExLover extends Enemy {
 
     switch (this.fsmState) {
       case 'SPAWN':
-        Matter.Body.setVelocity(this.body, { x: 0, y: 0 });
+        Body.setVelocity(this.body, { x: 0, y: 0 });
         if (elapsed >= this.SPAWN_DURATION) {
           this.fsmState = 'CHASE';
           this.stateTimer = time;
@@ -107,14 +108,16 @@ export class EnemyExLover extends Enemy {
         break;
 
       case 'ATTACK':
-        Matter.Body.setVelocity(this.body, { x: 0, y: 0 });
-        // Transition to cooldown immediately after firing
-        this.fsmState = 'COOLDOWN';
-        this.stateTimer = time;
+        Body.setVelocity(this.body, { x: 0, y: 0 });
+        // The shots left on entering this state; hold the pose long enough to be seen
+        if (elapsed >= this.ATTACK_DURATION) {
+          this.fsmState = 'COOLDOWN';
+          this.stateTimer = time;
+        }
         break;
 
       case 'COOLDOWN':
-        Matter.Body.setVelocity(this.body, { x: 0, y: 0 });
+        Body.setVelocity(this.body, { x: 0, y: 0 });
         if (elapsed >= this.ATTACK_COOLDOWN) {
           this.fsmState = 'CHASE';
           this.stateTimer = time;
@@ -122,7 +125,7 @@ export class EnemyExLover extends Enemy {
         break;
 
       case 'STUNNED':
-        Matter.Body.setVelocity(this.body, { x: 0, y: 0 });
+        if (!this.isKnockedBack) Body.setVelocity(this.body, { x: 0, y: 0 });
         if (elapsed >= this.STUN_DURATION) {
           this.fsmState = 'CHASE';
           this.stateTimer = time;

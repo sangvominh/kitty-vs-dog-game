@@ -18,10 +18,8 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
     matter: {
       gravity: { x: 0, y: 0 },
       debug: false,
-      runner: {
-        isFixed: true,
-        delta: 1000 / 60,
-      } as any,
+      // GameScene steps the physics itself, at a fixed rate
+      autoUpdate: false,
     },
   },
   scene: [BootScene, GameScene, GameOverScene],

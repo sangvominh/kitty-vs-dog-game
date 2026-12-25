@@ -182,5 +182,13 @@ export function getDifficulty(id: DifficultyId): DifficultyLevel {
   return DIFFICULTY_LEVELS.find((d) => d.id === id) ?? DIFFICULTY_LEVELS[1]; // default to bình thường
 }
 
+/**
+ * Coins a pair needs in total to finish `level`. Coins are never spent, and each level costs
+ * 10 more than the one before (10, 20, 30...), scaled by the difficulty.
+ */
+export function coinsToFinishLevel(level: number, difficulty: DifficultyLevel): number {
+  return Math.round(5 * level * (level + 1) * difficulty.xpThresholdMultiplier);
+}
+
 /** Default difficulty */
 export const DEFAULT_DIFFICULTY: DifficultyId = 'binh-thuong';

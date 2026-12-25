@@ -6,6 +6,7 @@ import { useBackgroundStore } from '../state/backgroundStore';
 import { BRIGHT_BACKGROUNDS } from '../systems/backgroundPainters';
 import { AssetManifest } from '../assets/AssetManifest';
 import { DEPTH, fitSprite, setRelativeScale } from '../visuals';
+import { Body } from '../matter';
 
 export type PlayerId = 'kitty' | 'doggo';
 export type PlayerRole = 'ranged' | 'melee';
@@ -135,7 +136,7 @@ export class Player {
     const x = Phaser.Math.Clamp(this.body.position.x, 16, GAME_WIDTH - 16);
     const y = Phaser.Math.Clamp(this.body.position.y, 16, GAME_HEIGHT - 16);
     if (x !== this.body.position.x || y !== this.body.position.y) {
-      ((Phaser.Physics.Matter as any).Matter as any).Body.setPosition(this.body, { x, y });
+      Body.setPosition(this.body, { x, y });
     }
 
     // Update action state based on movement/temporary actions

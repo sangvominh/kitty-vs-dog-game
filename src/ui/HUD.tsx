@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../game/state/gameStore';
 import { useSettingsStore } from '../lib/settingsStore';
-import { getDifficulty } from '../game/state/difficultyConfig';
+import { coinsToFinishLevel, getDifficulty } from '../game/state/difficultyConfig';
 import { formatTime } from './formatTime';
 
 export function HUD() {
@@ -38,13 +38,10 @@ export function HUD() {
   const healthPct = maxHealth > 0 ? (health / maxHealth) * 100 : 0;
   const tetherPct = maxTetherDurability > 0 ? (tetherDurability / maxTetherDurability) * 100 : 0;
   const lowHealth = healthPct <= 30;
-  const healing = playersTouching && !tetherBroken && health < maxHealth;
+  const healing = playersTouching && health < maxHealth;
 
   // Coins are never spent, so progress runs from the previous level's threshold.
-  const previousThreshold =
-    level > 1
-      ? Math.round(10 * (level - 1) * getDifficulty(difficultyId).xpThresholdMultiplier)
-      : 0;
+  const previousThreshold = coinsToFinishLevel(level - 1, getDifficulty(difficultyId));
   const xpRange = nextLevelThreshold - previousThreshold;
   const xpPct =
     xpRange > 0 ? Math.max(0, Math.min(100, ((coins - previousThreshold) / xpRange) * 100)) : 0;
@@ -86,7 +83,7 @@ export function HUD() {
             <div className="mt-1.5 flex items-center gap-2 text-sm font-bold tabular-nums">
               <PlayerAmmo sprite="/assets/kitty.svg" label="Đạn của Kitty" value={kittyAmmo} />
               {tetherBroken ? (
-                <span className="flex-1 text-center text-xs text-stage-thread">Dây đã đứt</span>
+                <span className="flex-1 text-center text-xs text-stage-thread">Dây đứt, ôm để nối</span>
               ) : (
                 <div
                   role="progressbar"

@@ -20,14 +20,12 @@ export class SpawnSystem {
   public scene: Phaser.Scene;
   public enemies: Enemy[] = [];
   public activeCap: number = 50;
-  public paused: boolean = false;
   public spawnDelay: number = 5000;
 
   private kitty: Player;
   private doggo: Player;
   private spriteProgression: SpriteProgressionSystem | null = null;
-  private lastSpawnTime: number = 0;
-  private gameStartTime: number = 0;
+  private lastSpawnTime: number = -Infinity;
 
   // Current spawn config (driven by WaveSystem)
   private currentConfig: SpawnConfig = {
@@ -47,7 +45,6 @@ export class SpawnSystem {
     this.scene = scene;
     this.kitty = kitty;
     this.doggo = doggo;
-    this.gameStartTime = scene.time.now;
   }
 
   /**
@@ -89,10 +86,8 @@ export class SpawnSystem {
   }
 
   update(time: number): void {
-    if (this.paused) return;
-
     // Wait for initial spawn delay
-    if (time - this.gameStartTime < this.spawnDelay) return;
+    if (time < this.spawnDelay) return;
 
     // Check spawn interval
     if (time - this.lastSpawnTime >= this.currentConfig.interval) {
@@ -253,15 +248,6 @@ export class SpawnSystem {
 
     // Fallback — just spawn at a random edge
     return { x: -margin, y: Math.random() * GAME_HEIGHT };
-  }
-
-  /**
-   * Shift internal time references forward so that time spent in
-   * level-up / game-over screens does not trigger instant spawns.
-   */
-  compensatePause(pauseDuration: number): void {
-    this.lastSpawnTime += pauseDuration;
-    this.gameStartTime += pauseDuration;
   }
 
   destroy(): void {
