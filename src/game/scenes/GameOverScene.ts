@@ -2,9 +2,11 @@ import Phaser from 'phaser';
 import { AssetManifest } from '../assets/AssetManifest';
 import type { PlayerId } from '../entities/Player';
 import { textureKeyFor } from '../state/spriteTypes';
+import { useBackgroundStore } from '../state/backgroundStore';
+import { BRIGHT_BACKGROUNDS } from '../systems/backgroundPainters';
 import { BackgroundRenderer } from '../systems/BackgroundRenderer';
 import { applyCustomSpriteSize } from '../systems/SpriteProgressionSystem';
-import { COLOR, DEPTH, fitSprite } from '../visuals';
+import { COLOR, DEPTH, fitSprite, stageColors } from '../visuals';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 
 export interface GameOverData {
@@ -22,8 +24,14 @@ export class GameOverScene extends Phaser.Scene {
     this.matter.world.pause();
 
     new BackgroundRenderer(this).render();
+
+    // A pale veil over a night arena would only turn it grey, so match the arena first
+    const isBright = BRIGHT_BACKGROUNDS.has(useBackgroundStore.getState().selectedBg);
+    const veil = isBright
+      ? Phaser.Display.Color.ValueToColor(stageColors().background).color
+      : COLOR.night;
     this.add
-      .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLOR.night, 0.45)
+      .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, veil, 0.45)
       .setDepth(DEPTH.range);
 
     for (const { id, x, y } of data.fallen ?? []) {

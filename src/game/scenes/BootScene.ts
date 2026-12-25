@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { AssetManifest, TEXTURE_SCALE, type AssetEntry } from '../assets/AssetManifest';
 import { createFxTextures } from '../assets/fxTextures';
-import { COLOR, CSS, FONT_DISPLAY, fitSprite, isSceneAlive } from '../visuals';
+import { COLOR, FONT_DISPLAY, fitSprite, isSceneAlive, stageColors } from '../visuals';
 import { useSpriteStore } from '../state/spriteStore';
 import { loadImageBlob, loadLocalManifest, loadLocalImageBlob } from '../../lib/spriteStorage';
 import type { SpriteConfig } from '../state/spriteTypes';
@@ -190,7 +190,8 @@ export class BootScene extends Phaser.Scene {
 
   /** Kitty and Doggo hopping at both ends of the thread. Usually seen for a moment only. */
   private showLoadingScreen(): void {
-    this.cameras.main.setBackgroundColor(CSS.night);
+    const stage = stageColors();
+    this.cameras.main.setBackgroundColor(stage.background);
 
     const x = GAME_WIDTH / 2;
     const y = GAME_HEIGHT / 2;
@@ -219,7 +220,7 @@ export class BootScene extends Phaser.Scene {
         fontFamily: FONT_DISPLAY,
         fontSize: '24px',
         fontStyle: '700',
-        color: CSS.cream,
+        color: stage.text,
         resolution: 2,
       })
       .setOrigin(0.5);

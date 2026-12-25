@@ -75,3 +75,12 @@ export function isSceneAlive(scene: Phaser.Scene): boolean {
 export function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
+
+/** Colors of the page theme around the arena. The fallbacks are the dark theme. */
+export function stageColors(): { background: string; text: string } {
+  const styles = getComputedStyle(document.documentElement);
+  return {
+    background: styles.getPropertyValue('--color-stage').trim() || CSS.night,
+    text: styles.getPropertyValue('--color-on-stage').trim() || CSS.cream,
+  };
+}
