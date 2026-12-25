@@ -10,11 +10,12 @@ import { LoveReloadSystem } from '../systems/LoveReloadSystem';
 import { WaveSystem } from '../systems/WaveSystem';
 import { LevelUpSystem } from '../systems/LevelUpSystem';
 import { DamageNumberSystem } from '../systems/DamageNumberSystem';
-import { SpriteProgressionSystem } from '../systems/SpriteProgressionSystem';
+import { SpriteProgressionSystem, applyCustomSpriteSize } from '../systems/SpriteProgressionSystem';
 import { LevelUpVFXSystem } from '../systems/LevelUpVFXSystem';
 import { BackgroundRenderer } from '../systems/BackgroundRenderer';
+import { EffectsSystem } from '../systems/EffectsSystem';
 import { useGameStore } from '../state/gameStore';
-import { DEFAULT_DISPLAY_SIZES, textureKeyFor } from '../state/spriteTypes';
+import { textureKeyFor } from '../state/spriteTypes';
 import { useSettingsStore } from '../../lib/settingsStore';
 import { getDifficulty } from '../state/difficultyConfig';
 
@@ -38,6 +39,9 @@ export class GameScene extends Phaser.Scene {
   private lastGameState: string = 'playing';
   private pauseStartTime: number = 0;
   private totalPausedTime: number = 0;
+
+  // Bosses met this run; picks which uploaded boss sprite set to show
+  private bossCount: number = 0;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -103,6 +107,8 @@ export class GameScene extends Phaser.Scene {
     this.damageNumbers = new DamageNumberSystem(this);
     this.combatSystem.setDamageNumbers(this.damageNumbers);
 
+    this.combatSystem.setEffects(new EffectsSystem(this));
+
     // Create love reload system (proximity healing)
     this.loveReloadSystem = new LoveReloadSystem(this, this.kitty, this.doggo, this.tether);
     this.loveReloadSystem.setDamageNumbers(this.damageNumbers);
@@ -141,9 +147,12 @@ export class GameScene extends Phaser.Scene {
     this.events.on('spawn-boss', () => {
       const boss = this.spawnSystem.spawnBoss();
       if (boss) {
+        this.bossCount++;
         this.waveSystem.setBoss(boss);
       }
     });
+
+    this.cameras.main.fadeIn(250, 27, 16, 54);
 
     // Record game start time
     this.gameStartTime = this.time.now;
@@ -214,6 +223,9 @@ export class GameScene extends Phaser.Scene {
     // Update wave system
     this.waveSystem.update(time);
 
+    const boss = this.waveSystem.currentBoss;
+    if (boss?.active) this.spriteProgression.updateBossTexture(boss, this.bossCount - 1);
+
     // Update game timer (excluding paused time)
     const elapsed = time - this.gameStartTime - this.totalPausedTime;
     const currentSecond = Math.floor(elapsed / 1000);
@@ -225,7 +237,9 @@ export class GameScene extends Phaser.Scene {
     // Check game over
     if (store.health <= 0) {
       store.setGameState('game-over');
-      this.scene.start('GameOverScene');
+      this.scene.start('GameOverScene', {
+        fallen: [this.kitty, this.doggo].map(({ id, x, y }) => ({ id, x, y })),
+      });
     }
   }
 
@@ -234,18 +248,12 @@ export class GameScene extends Phaser.Scene {
    * Uses idle action from level 0 as the initial texture.
    */
   private applyCustomCharacterSprites(): void {
-    const textureKeyKitty = textureKeyFor('kitty', 0, 'idle');
-    if (this.textures.exists(textureKeyKitty)) {
-      this.kitty.sprite.setTexture(textureKeyKitty);
-      const sizes = DEFAULT_DISPLAY_SIZES['kitty'];
-      this.kitty.sprite.setDisplaySize(sizes.customWidth, sizes.customHeight);
-    }
-
-    const textureKeyDoggo = textureKeyFor('doggo', 0, 'idle');
-    if (this.textures.exists(textureKeyDoggo)) {
-      this.doggo.sprite.setTexture(textureKeyDoggo);
-      const sizes = DEFAULT_DISPLAY_SIZES['doggo'];
-      this.doggo.sprite.setDisplaySize(sizes.customWidth, sizes.customHeight);
+    for (const player of [this.kitty, this.doggo]) {
+      const textureKey = textureKeyFor(player.id, 0, 'idle');
+      if (this.textures.exists(textureKey)) {
+        player.sprite.setTexture(textureKey);
+        applyCustomSpriteSize(player.sprite, player.id);
+      }
     }
   }
 

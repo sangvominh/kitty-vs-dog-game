@@ -1,8 +1,12 @@
 import Phaser from 'phaser';
 import { CATEGORY, MASK } from './CollisionCategories';
 import type { PlayerId } from './Player';
+import { AssetManifest } from '../assets/AssetManifest';
+import { DEPTH, fitSprite, setRelativeScale } from '../visuals';
 
 const Matter = (Phaser.Physics.Matter as any).Matter as any;
+
+const HIT_FLASH_MS = 90;
 
 export type EnemyType = 'bill' | 'deadline' | 'ex-lover';
 
@@ -40,6 +44,10 @@ export class Enemy {
 
   private textureKey: string;
 
+  // Visual only: white flash after a hit, and an offset so a crowd does not move in step
+  private flashUntil: number = 0;
+  protected readonly animationOffset: number = Math.random() * 1000;
+
   constructor(scene: Phaser.Scene, stats: EnemyStats) {
     this.scene = scene;
     this.type = stats.type;
@@ -57,7 +65,9 @@ export class Enemy {
   }
 
   private createBody(x: number, y: number): void {
-    this.sprite = this.scene.add.sprite(x, y, this.textureKey);
+    this.sprite = this.scene.add.sprite(x, y, this.textureKey).setDepth(DEPTH.enemy);
+    const { width, height } = AssetManifest[this.textureKey];
+    fitSprite(this.sprite, width, height);
     this.sprite.setVisible(false);
 
     this.body = this.scene.matter.add.circle(x, y, this.bodyRadius, {
@@ -83,6 +93,7 @@ export class Enemy {
     Matter.Body.setStatic(this.body, false);
     this.body.collisionFilter.mask = MASK.ENEMY;
 
+    this.flashUntil = 0;
     this.sprite.setPosition(x, y);
     this.sprite.setVisible(true);
   }
@@ -119,6 +130,7 @@ export class Enemy {
 
   takeDamage(amount: number): boolean {
     this.health -= amount;
+    this.flashUntil = this.scene.time.now + HIT_FLASH_MS;
     return this.health <= 0;
   }
 
@@ -134,6 +146,22 @@ export class Enemy {
   update(): void {
     if (!this.active) return;
     this.sprite.setPosition(this.body.position.x, this.body.position.y);
+
+    const time = this.scene.time.now;
+    this.animate(time + this.animationOffset);
+
+    if (time < this.flashUntil) {
+      this.sprite.setTintFill(0xffffff);
+      this.sprite.setScale(this.sprite.scaleX * 1.12, this.sprite.scaleY * 1.12);
+    } else {
+      this.sprite.clearTint();
+    }
+  }
+
+  /** Idle motion of this enemy type. Changes only the sprite, never the body. */
+  protected animate(time: number): void {
+    this.sprite.setAngle(Math.sin(time * 0.006) * 8);
+    setRelativeScale(this.sprite, 1);
   }
 
   destroy(): void {

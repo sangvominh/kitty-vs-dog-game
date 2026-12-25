@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { Enemy } from './Enemy';
+import { setRelativeScale } from '../visuals';
 
 /**
  * "The Deadline" — fast rusher enemy type.
@@ -17,5 +18,12 @@ export class EnemyDeadline extends Enemy {
       bodyRadius: 12,
       textureKey: 'enemy-deadline',
     });
+  }
+
+  /** Rings in short bursts like an alarm clock */
+  protected animate(time: number): void {
+    const ringing = time % 900 < 550;
+    this.sprite.setAngle(ringing ? Math.sin(time * 0.05) * 11 : 0);
+    setRelativeScale(this.sprite, ringing ? 1.05 : 1);
   }
 }

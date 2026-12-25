@@ -1,10 +1,12 @@
 /**
- * LevelUpVFXSystem — burst particle effects + persistent tier-colored glow on level-up.
- * Uses Phaser 3.60+ particle API and PostFX glow pipeline.
+ * LevelUpVFXSystem — shockwave, stars and a "Cấp N!" label on level-up,
+ * plus a tier-colored aura that stays under the player for the rest of the run.
+ * The aura is a plain image rather than a postFX glow, which costs a render pass per sprite.
  */
 
 import Phaser from 'phaser';
 import { TIER_CONFIG, type LevelTier } from '../state/spriteTypes';
+import { CSS, DEPTH, FONT_DISPLAY } from '../visuals';
 
 /**
  * Get the tier configuration for a given level.
@@ -16,11 +18,47 @@ export function getTierForLevel(level: number): LevelTier {
   return TIER_CONFIG[0];
 }
 
+interface Aura {
+  image: Phaser.GameObjects.Image;
+  size: number;
+}
+
 export class LevelUpVFXSystem {
   private scene: Phaser.Scene;
+  private auras: Map<Phaser.GameObjects.Sprite, Aura> = new Map();
+  private stars: Phaser.GameObjects.Particles.ParticleEmitter;
+  private embers: Phaser.GameObjects.Particles.ParticleEmitter;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
+
+    this.stars = scene.add
+      .particles(0, 0, 'fx-star', {
+        speed: { min: 90, max: 240 },
+        scale: { start: 0.9, end: 0 },
+        rotate: { min: 0, max: 180 },
+        lifespan: { min: 500, max: 900 },
+        emitting: false,
+      })
+      .setDepth(DEPTH.effects);
+
+    this.embers = scene.add
+      .particles(0, 0, 'particle-white', {
+        speed: { min: 60, max: 150 },
+        angle: { min: 250, max: 290 },
+        scale: { start: 0.8, end: 0 },
+        alpha: { start: 0.9, end: 0 },
+        lifespan: { min: 500, max: 1000 },
+        tint: [0xff4400, 0xff8800, 0xffcc00],
+        emitting: false,
+      })
+      .setDepth(DEPTH.effects);
+
+    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.followSprites, this);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.followSprites, this);
+      this.auras.clear();
+    });
   }
 
   /**
@@ -29,107 +67,71 @@ export class LevelUpVFXSystem {
   playLevelUpEffect(x: number, y: number, level: number, sprite: Phaser.GameObjects.Sprite): void {
     const tier = getTierForLevel(level);
 
-    // 1. Ring burst
-    this.playRingBurst(x, y, tier);
-
-    // 2. Sparkles
-    this.playSparkles(x, y, tier);
-
-    // 3. Fire trail (high tiers only)
-    if (tier.hasFireTrail) {
-      this.playFireTrail(x, y);
-    }
-
-    // 4. Persistent glow
-    this.applyTierGlow(sprite, tier);
+    this.playShockwave(x, y, tier.color);
+    this.stars.setParticleTint(tier.color);
+    this.stars.explode(tier.burstCount, x, y);
+    if (tier.hasFireTrail) this.embers.explode(24, x, y);
+    this.playLabel(x, y, level);
+    this.setAura(sprite, tier);
   }
 
-  /**
-   * Clear all PostFX effects from a sprite.
-   */
-  clearGlow(sprite: Phaser.GameObjects.Sprite): void {
-    if (sprite.postFX) {
-      sprite.postFX.clear();
-    }
-  }
-
-  private playRingBurst(x: number, y: number, tier: LevelTier): void {
-    if (!this.scene.textures.exists('particle-white')) return;
-
-    const ring = this.scene.add.particles(x, y, 'particle-white', {
-      speed: { min: 80, max: 200 },
-      angle: { min: 0, max: 360 },
-      scale: { start: 0.6, end: 0 },
-      alpha: { start: 1, end: 0 },
-      lifespan: 600,
-      quantity: tier.burstCount,
-      emitting: false,
-      tint: tier.color,
-    });
-    ring.setDepth(100);
-    ring.explode(tier.burstCount);
-    this.scene.time.delayedCall(1000, () => ring.destroy());
-  }
-
-  private playSparkles(x: number, y: number, tier: LevelTier): void {
-    if (!this.scene.textures.exists('particle-white')) return;
-
-    const sparkles = this.scene.add.particles(x, y, 'particle-white', {
-      speed: { min: 30, max: 120 },
-      angle: { min: 0, max: 360 },
-      scale: { start: 0.3, end: 0 },
-      alpha: { start: 1, end: 0 },
-      lifespan: 1200,
-      quantity: Math.floor(tier.burstCount * 0.7),
-      emitting: false,
-      tint: [tier.color, 0xffffff, tier.color],
-      gravityY: -20,
-    });
-    sparkles.setDepth(100);
-    sparkles.explode(Math.floor(tier.burstCount * 0.7));
-    this.scene.time.delayedCall(1500, () => sparkles.destroy());
-  }
-
-  private playFireTrail(x: number, y: number): void {
-    if (!this.scene.textures.exists('particle-white')) return;
-
-    const fire = this.scene.add.particles(x, y, 'particle-white', {
-      speed: { min: 20, max: 60 },
-      angle: { min: -100, max: -80 },
-      scale: { start: 0.8, end: 0 },
-      alpha: { start: 0.8, end: 0 },
-      lifespan: 800,
-      frequency: 30,
-      tint: [0xff4400, 0xff8800, 0xffcc00],
-      blendMode: Phaser.BlendModes.ADD,
-    });
-    fire.setDepth(100);
-
-    // Stop emitting after 2 seconds, destroy after particles fade
-    this.scene.time.delayedCall(2000, () => {
-      fire.stop();
-      this.scene.time.delayedCall(1000, () => fire.destroy());
-    });
-  }
-
-  private applyTierGlow(sprite: Phaser.GameObjects.Sprite, tier: LevelTier): void {
-    // PostFX is WebGL only — check existence
-    if (!sprite.postFX) return;
-
-    // Clear existing effects to prevent stacking
-    sprite.postFX.clear();
-
-    // Add glow effect
-    const glow = sprite.postFX.addGlow(tier.color, tier.glowStrength, 0, false, 0.1, 16);
-
-    // Pulsing animation
+  private playShockwave(x: number, y: number, color: number): void {
+    const ring = this.scene.add
+      .image(x, y, 'fx-ring')
+      .setTint(color)
+      .setScale(0.1)
+      .setDepth(DEPTH.effects);
     this.scene.tweens.add({
-      targets: glow,
-      outerStrength: tier.glowStrength * 1.5,
-      yoyo: true,
-      loop: -1,
-      duration: 1000,
-      ease: 'Sine.easeInOut',
+      targets: ring,
+      scale: 1.1,
+      alpha: 0,
+      duration: 550,
+      ease: 'Cubic.easeOut',
+      onComplete: () => ring.destroy(),
     });
+  }
+
+  private playLabel(x: number, y: number, level: number): void {
+    const label = this.scene.add
+      .text(x, y - 50, `Cấp ${level}!`, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: '34px',
+        fontStyle: '800',
+        color: CSS.coin,
+        stroke: CSS.ink,
+        strokeThickness: 7,
+        resolution: 2,
+      })
+      .setOrigin(0.5)
+      .setScale(0.3)
+      .setDepth(DEPTH.text);
+    this.scene.tweens.chain({
+      targets: label,
+      tweens: [
+        { scale: 1, y: y - 70, duration: 260, ease: 'Back.easeOut' },
+        { alpha: 0, y: y - 100, delay: 600, duration: 350 },
+      ],
+      onComplete: () => label.destroy(),
+    });
+  }
+
+  private setAura(sprite: Phaser.GameObjects.Sprite, tier: LevelTier): void {
+    let aura = this.auras.get(sprite);
+    if (!aura) {
+      aura = {
+        image: this.scene.add.image(0, 0, 'fx-glow').setDepth(DEPTH.aura).setAlpha(0.65),
+        size: 0,
+      };
+      this.auras.set(sprite, aura);
+    }
+    aura.size = 84 + tier.glowStrength * 4;
+    aura.image.setTint(tier.color);
+  }
+
+  private followSprites(time: number): void {
+    for (const [sprite, { image, size }] of this.auras) {
+      const pulse = size * (1 + Math.sin(time * 0.003) * 0.08);
+      image.setPosition(sprite.x, sprite.y).setDisplaySize(pulse, pulse);
+    }
   }
 }

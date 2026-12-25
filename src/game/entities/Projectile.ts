@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { CATEGORY, MASK } from './CollisionCategories';
+import { AssetManifest } from '../assets/AssetManifest';
+import { DEPTH, fitSprite } from '../visuals';
 
 const Matter = (Phaser.Physics.Matter as any).Matter as any;
 
@@ -23,7 +25,8 @@ export class Projectile {
     const textureKey = type === 'ranged-shot' ? 'projectile-ranged' : 'projectile-baggage';
     const radius = type === 'ranged-shot' ? 4 : 6;
 
-    this.sprite = scene.add.sprite(0, 0, textureKey);
+    this.sprite = scene.add.sprite(0, 0, textureKey).setDepth(DEPTH.projectile);
+    fitSprite(this.sprite, AssetManifest[textureKey].width, AssetManifest[textureKey].height);
     this.sprite.setVisible(false);
 
     this.body = scene.matter.add.circle(0, 0, radius, {
@@ -75,6 +78,8 @@ export class Projectile {
 
     // Sync sprite to body
     this.sprite.setPosition(this.body.position.x, this.body.position.y);
+    // Yarn balls roll, suitcases tumble slowly
+    this.sprite.rotation += this.type === 'ranged-shot' ? 0.25 : 0.06;
 
     // Check lifetime
     if (Date.now() - this.spawnTime > this.lifetime) {
