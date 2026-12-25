@@ -1,73 +1,131 @@
-# React + TypeScript + Vite
+# Dây Tơ Hồng
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Game sinh tồn cho hai người chơi chung một màn hình, chạy ngay trong trình duyệt trên máy tính và điện thoại. Mèo Kitty và chó Doggo bị buộc với nhau bằng một sợi dây đỏ, cùng nhau chống lại Hóa Đơn, Deadline và Người Yêu Cũ.
 
-Currently, two official plugins are available:
+**Chơi tại: https://sangvominh.github.io/kitty-vs-dog-game/**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Nếu link báo lỗi 404 thì GitHub Pages chưa được bật, xem [Đưa game lên mạng](#đưa-game-lên-mạng).
 
-## React Compiler
+![Một trận đấu trên máy tính](docs/tran-dau.jpg)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Menu | Điện thoại |
+| --- | --- |
+| <img src="docs/menu.jpg" alt="Menu chọn độ khó" width="560"> | <img src="docs/dien-thoai.jpg" alt="Trận đấu trên điện thoại dọc với hai cần điều khiển" width="200"> |
 
-## Expanding the ESLint configuration
+## Cách chơi
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Hai nhân vật tự đánh khi có quái trong tầm. Việc của bạn là di chuyển, nhặt xu và giữ cho cả hai sống càng lâu càng tốt. Kitty và Doggo dùng chung một thanh máu.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### Điều khiển
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+| | Kitty (bắn xa) | Doggo (cận chiến) |
+| --- | --- | --- |
+| Máy tính | `W` `A` `S` `D` | Các phím mũi tên |
+| Điện thoại | Kéo ở nửa trái màn hình | Kéo ở nửa phải màn hình |
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- Tạm dừng: phím `Esc` hoặc `P`, hoặc nút ở góc trên bên phải.
+- Chọn nâng cấp: bấm vào thẻ, hoặc phím `1` đến `5`.
+- Trên điện thoại, một người có thể chơi bằng hai ngón cái, hoặc hai người mỗi người giữ một bên. Game chạy cả màn hình dọc lẫn ngang, và tự tạm dừng khi bạn chuyển app hoặc khóa máy.
+
+### Sợi dây và cái ôm
+
+- **Quét dây:** kéo căng dây qua đám quái để gây sát thương lớn và hất chúng ra. Mỗi lần quét làm dây mòn đi, mòn hết thì dây đứt.
+- **Ôm nhau:** cho hai nhân vật chạm nhau để nạp đầy đạn và thể lực, hồi chút máu và nối lại dây. Trong lúc ôm, máu tiếp tục hồi chậm nhưng đòn đánh yếu đi.
+
+### Kẻ địch
+
+| Quái | Đặc điểm |
+| --- | --- |
+| Hóa Đơn | Chậm mà đông |
+| Deadline | Ít máu nhưng lao rất nhanh |
+| Người Yêu Cũ (boss) | Nhiều máu, ném ra "gánh nặng cảm xúc" làm chậm người trúng. Quét dây trúng thì boss bị choáng |
+
+Quái mạnh dần theo từng đợt. Boss đầu tiên ra ở đợt 5.
+
+### Lên cấp
+
+Đủ xu thì cả hai cùng lên cấp và chọn một trong năm nâng cấp: dây dài hơn, sát thương, chạy nhanh, thêm đạn và thể lực, hoặc đánh nhanh. Nâng cấp áp dụng cho cả hai.
+
+### Độ khó
+
+| Độ khó | Máu | Mỗi đợt | Boss đầu tiên |
+| --- | --- | --- | --- |
+| 🌸 Thử | 300 | 60 giây | 4:00 |
+| ⭐ Bình Thường | 200 | 40 giây | 2:40 |
+| 💕 Gắn Kết | 150 | 35 giây | 2:20 |
+| 🔥 Plus | 120 | 30 giây | 2:00 |
+| ⚡ Pro | 100 | 25 giây | 1:40 |
+| 💀 ProMax | 80 | 20 giây | 1:20 |
+| 👹 Ác Quỷ | 60 | 15 giây | 1:00 |
+
+Độ khó cao hơn còn làm quái trâu hơn, nhanh hơn và ra dày hơn. Game nhớ đợt cao nhất bạn đạt được ở từng độ khó.
+
+## Tùy chỉnh
+
+- **Giao diện:** sáng hoặc tối, đổi bằng nút ở góc menu hoặc trong màn hình tạm dừng.
+- **Nhân vật:** thay ảnh của Kitty, Doggo, Hóa Đơn, Deadline và Boss bằng ảnh của bạn (PNG, JPG, WebP, GIF, tối đa 5 MB). Mỗi nhân vật có thể có nhiều bộ ảnh, đổi dần khi lên cấp hoặc qua các đợt.
+- **Phông nền:** sáu phông có sẵn, hoặc một ảnh của bạn (tối đa 10 MB).
+
+Ảnh bạn tải lên chỉ nằm trong trình duyệt trên máy của bạn, không được gửi đi đâu. Xóa dữ liệu trình duyệt thì ảnh cũng mất.
+
+## Cài lên màn hình chính điện thoại
+
+Mở link chơi trên điện thoại rồi:
+
+- **iPhone (Safari):** bấm Chia sẻ, chọn "Thêm vào MH chính".
+- **Android (Chrome):** bấm menu ⋮, chọn "Thêm vào màn hình chính".
+
+Game sẽ có biểu tượng riêng như một app. Bạn vẫn cần mạng để mở.
+
+## Chạy trên máy của bạn
+
+Cần [Node.js](https://nodejs.org) 20.19 trở lên, hoặc 22.12 trở lên.
+
+```bash
+git clone https://github.com/sangvominh/kitty-vs-dog-game.git
+cd kitty-vs-dog-game
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Sau đó mở http://localhost:5173.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Lệnh | Việc |
+| --- | --- |
+| `npm run dev` | Chạy bản phát triển |
+| `npm run dev:phone` | Như trên, và cho điện thoại cùng Wi-Fi mở qua địa chỉ "Network" được in ra |
+| `npm run build` | Kiểm tra kiểu và tạo bản phát hành trong `dist/` |
+| `npm run preview` | Xem thử bản trong `dist/` |
+| `npm run lint` | Kiểm tra mã bằng ESLint |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### App trong thư mục `mobile/` (không bắt buộc)
+
+Đây là một app Expo mở game trong WebView. App này chưa được chạy thử trên máy thật, nên cách chắc chắn hơn để chơi trên điện thoại là mở link bằng trình duyệt. Để thử app, chạy `npm run dev:phone` ở thư mục gốc, rồi ở một cửa sổ lệnh khác:
+
+```bash
+cd mobile
+npm install
+npm start
 ```
+
+## Đưa game lên mạng
+
+Mỗi lần nhánh `main` thay đổi, [workflow Deploy game](.github/workflows/deploy.yml) build game và đẩy kết quả sang nhánh `gh-pages`. GitHub Pages phục vụ nhánh đó tại link ở đầu trang.
+
+Pages chỉ cần bật một lần: vào **Settings > Pages**, chọn **Deploy from a branch**, nhánh **gh-pages**, thư mục **/ (root)**, rồi bấm **Save**.
+
+## Mã nguồn
+
+Game dùng [Phaser 3](https://phaser.io) cho trận đấu, React và Tailwind CSS cho giao diện, Zustand để giữ trạng thái, TypeScript và Vite để build.
+
+| Thư mục | Nội dung |
+| --- | --- |
+| `src/game/scenes` | Các màn của Phaser |
+| `src/game/entities` | Nhân vật, quái, dây, đạn, xu |
+| `src/game/systems` | Luật chơi: đánh, đợt quái, lên cấp, điều khiển, camera |
+| `src/game/state` | Trạng thái và độ khó (`difficultyConfig.ts`) |
+| `src/ui` | Menu, thanh máu, lên cấp, tạm dừng, tùy chỉnh, cần cảm ứng |
+| `public/assets` | Hình vẽ mặc định |
+| `specs` | Mục tiêu và thiết kế ban đầu |
+
+Vài chỗ game cố ý khác với `specs`: thời gian mỗi đợt và lúc boss xuất hiện thay đổi theo độ khó, quái đuổi người gần nhất, và camera trên điện thoại đi theo hai nhân vật.
