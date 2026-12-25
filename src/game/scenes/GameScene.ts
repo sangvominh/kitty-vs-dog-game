@@ -3,6 +3,7 @@ import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { CATEGORY, MASK } from '../entities/CollisionCategories';
 import { Player } from '../entities/Player';
 import { Tether } from '../entities/Tether';
+import { ArenaCamera } from '../systems/ArenaCamera';
 import { InputSystem } from '../systems/InputSystem';
 import { SpawnSystem } from '../systems/SpawnSystem';
 import { CombatSystem } from '../systems/CombatSystem';
@@ -93,6 +94,8 @@ export class GameScene extends Phaser.Scene {
     // Apply custom sprites from spriteStore if available
     this.applyCustomCharacterSprites();
 
+    new ArenaCamera(this, this.kitty, this.doggo);
+
     // Create input system
     this.inputSystem = new InputSystem(this, this.kitty, this.doggo);
 
@@ -152,6 +155,12 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
+    // Switching apps or locking the phone pauses the match
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.pauseMatch, this);
+    this.events.once('shutdown', () => {
+      this.game.events.off(Phaser.Core.Events.HIDDEN, this.pauseMatch, this);
+    });
+
     this.cameras.main.fadeIn(250, 27, 16, 54);
 
     // Record game start time
@@ -173,7 +182,7 @@ export class GameScene extends Phaser.Scene {
     // Track pause time for timer sync (level-up / paused / game-over)
     if (store.gameState !== 'playing') {
       if (this.lastGameState === 'playing') {
-        this.pauseStartTime = time;
+        this.freeze(time);
       }
       this.lastGameState = store.gameState;
       return;
@@ -186,6 +195,7 @@ export class GameScene extends Phaser.Scene {
       this.waveSystem.compensatePause(pauseDuration);
       this.spawnSystem.compensatePause(pauseDuration);
       this.lastGameState = 'playing';
+      this.matter.world.resume();
     }
 
     // Update input
@@ -241,6 +251,21 @@ export class GameScene extends Phaser.Scene {
         fallen: [this.kitty, this.doggo].map(({ id, x, y }) => ({ id, x, y })),
       });
     }
+  }
+
+  /** Note when the pause began, and stop bodies from drifting (and using battery) until it ends */
+  private freeze(time: number): void {
+    this.pauseStartTime = time;
+    this.matter.world.pause();
+  }
+
+  private pauseMatch(): void {
+    const store = useGameStore.getState();
+    if (store.gameState !== 'playing') return;
+    store.setGameState('paused');
+    // Phaser stops calling update() while hidden, so record the time here
+    this.freeze(this.time.now);
+    this.lastGameState = 'paused';
   }
 
   /**

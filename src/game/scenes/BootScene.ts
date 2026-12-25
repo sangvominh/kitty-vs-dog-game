@@ -8,6 +8,7 @@ import { loadImageBlob, loadLocalManifest, loadLocalImageBlob } from '../../lib/
 import type { SpriteConfig } from '../state/spriteTypes';
 import { ENTITY_IDS, textureKeyFor, ACTION_STATES, type EntityId } from '../state/spriteTypes';
 import { useBackgroundStore } from '../state/backgroundStore';
+import { showWholeArena } from '../systems/ArenaCamera';
 import { useSettingsStore } from '../../lib/settingsStore';
 
 /**
@@ -141,6 +142,8 @@ export class BootScene extends Phaser.Scene {
   }
 
   async create(): Promise<void> {
+    showWholeArena(this);
+
     // Any SVG that failed to load gets a plain shape instead
     for (const entry of Object.values(AssetManifest)) {
       this.generateFallbackTexture(entry);

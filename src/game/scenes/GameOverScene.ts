@@ -3,6 +3,7 @@ import { AssetManifest } from '../assets/AssetManifest';
 import type { PlayerId } from '../entities/Player';
 import { textureKeyFor } from '../state/spriteTypes';
 import { useBackgroundStore } from '../state/backgroundStore';
+import { showWholeArena } from '../systems/ArenaCamera';
 import { BRIGHT_BACKGROUNDS } from '../systems/backgroundPainters';
 import { BackgroundRenderer } from '../systems/BackgroundRenderer';
 import { applyCustomSpriteSize } from '../systems/SpriteProgressionSystem';
@@ -20,6 +21,8 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   create(data: GameOverData): void {
+    showWholeArena(this);
+
     // Stop all physics
     this.matter.world.pause();
 

@@ -1,26 +1,48 @@
 import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
 import { gameConfig } from './config';
+import { stageColors } from './visuals';
+import { isTouchDevice, renderScale } from '../lib/device';
+import { TouchControls } from '../ui/TouchControls';
 
 export function PhaserGame() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const gameRef = useRef<Phaser.Game | null>(null);
 
   useEffect(() => {
-    if (!containerRef.current || gameRef.current) return;
+    const container = containerRef.current;
+    if (!container) return;
 
-    gameRef.current = new Phaser.Game({
+    const game = new Phaser.Game({
       ...gameConfig,
-      parent: containerRef.current,
+      backgroundColor: stageColors().background,
+      parent: container,
+      width: Math.round(container.clientWidth * renderScale()),
+      height: Math.round(container.clientHeight * renderScale()),
     });
 
+    // The canvas has one pixel per screen pixel; CSS stretches it back over the container
+    const resizeObserver = new ResizeObserver(() => {
+      if (!container.clientWidth || !container.clientHeight) return;
+      game.scale.resize(
+        Math.round(container.clientWidth * renderScale()),
+        Math.round(container.clientHeight * renderScale()),
+      );
+    });
+    // Phaser boots after this effect, so start watching once it can be resized
+    const startResizing = () => resizeObserver.observe(container);
+    game.events.once(Phaser.Core.Events.READY, startResizing);
+
     return () => {
-      if (gameRef.current) {
-        gameRef.current.destroy(true);
-        gameRef.current = null;
-      }
+      game.events.off(Phaser.Core.Events.READY, startResizing);
+      resizeObserver.disconnect();
+      game.destroy(true);
     };
   }, []);
 
-  return <div ref={containerRef} className="absolute inset-0 z-0" />;
+  return (
+    <div className="absolute inset-0 z-0">
+      <div ref={containerRef} className="absolute inset-0 [&>canvas]:size-full!" />
+      {isTouchDevice() && <TouchControls />}
+    </div>
+  );
 }

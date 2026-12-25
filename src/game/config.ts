@@ -3,14 +3,16 @@ import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { GameOverScene } from './scenes/GameOverScene';
 
+// Size of the arena in world units. The canvas itself fills the screen; see ArenaCamera.
 export const GAME_WIDTH = 1280;
 export const GAME_HEIGHT = 720;
 
 export const gameConfig: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
-  backgroundColor: '#1a1a2e',
+  backgroundColor: '#1b1036',
+  render: { powerPreference: 'high-performance' },
+  // TouchControls handles touches, so Phaser does not need to listen for them
+  input: { mouse: false, touch: false },
   physics: {
     default: 'matter',
     matter: {
@@ -24,7 +26,7 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
   },
   scene: [BootScene, GameScene, GameOverScene],
   scale: {
-    mode: Phaser.Scale.ENVELOP,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
+    // PhaserGame resizes the canvas to match the screen
+    mode: Phaser.Scale.NONE,
   },
 };
