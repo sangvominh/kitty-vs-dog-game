@@ -3,6 +3,7 @@ import { useGameStore } from '../game/state/gameStore';
 import { useSettingsStore } from '../lib/settingsStore';
 import { getDifficulty } from '../game/state/difficultyConfig';
 import { formatTime } from './formatTime';
+import { ThemeToggle } from './ThemeToggle';
 
 export function PauseOverlay() {
   const gameState = useGameStore((s) => s.gameState);
@@ -21,7 +22,7 @@ export function PauseOverlay() {
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="pause-title" className="overlay">
-      <div className="panel w-full max-w-sm animate-pop-in p-6 text-center short:p-4">
+      <div className="panel relative w-full max-w-sm animate-pop-in p-6 text-center short:p-4">
         {leaving ? (
           <>
             <h2 id="pause-title" className="font-display text-3xl font-bold leading-tight">
@@ -52,6 +53,7 @@ export function PauseOverlay() {
           </>
         ) : (
           <>
+            <ThemeToggle className="absolute right-3 top-3" />
             <h2 id="pause-title" className="font-display text-4xl font-bold leading-tight">
               Tạm dừng
             </h2>

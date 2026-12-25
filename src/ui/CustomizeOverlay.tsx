@@ -151,7 +151,7 @@ function DataSourceSettings() {
 /** Asks before resetting; "Hủy" holds the initial focus so Enter never deletes by accident. */
 function ResetDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-night/70 p-4">
+    <div className="absolute inset-0 z-30 flex items-center justify-center bg-stage/70 p-4">
       <div
         role="alertdialog"
         aria-modal="true"
@@ -209,7 +209,7 @@ export function CustomizeOverlay({ onClose }: CustomizeOverlayProps) {
 
   if (!isLoaded) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-night/90">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-stage/90">
         <div className="panel px-8 py-6 font-display text-xl font-bold flex items-center gap-3">
           <span className="material-icons-round animate-spin text-thread">sync</span>
           Đang tải cấu hình...
@@ -225,7 +225,7 @@ export function CustomizeOverlay({ onClose }: CustomizeOverlayProps) {
   const hasCustomSprites = ENTITY_IDS.some((id) => imageCount(id) > 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-night/90 sm:p-4 lg:p-8 short:p-0">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stage/90 sm:p-4 lg:p-8 short:p-0">
       <div className="panel max-sm:rounded-none max-sm:border-0 w-full h-full max-w-[1200px] relative flex flex-col overflow-hidden animate-pop-in">
         <header className="shrink-0 px-4 lg:px-6 py-3 short:py-0 flex items-center justify-between border-b border-ink/15">
           <div className="flex items-center gap-3">

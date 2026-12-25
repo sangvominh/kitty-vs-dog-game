@@ -67,13 +67,13 @@ export function LevelUpOverlay() {
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="level-up-title" className="overlay">
       <div className="w-full max-w-6xl animate-pop-in">
-        <div className="mb-4 flex items-center justify-center gap-3 text-cream lg:mb-8">
+        <div className="mb-4 flex items-center justify-center gap-3 text-on-stage lg:mb-8">
           <img src={player.sprite} alt="" className="size-16 short:size-12 lg:size-24" />
           <div>
             {/* The store still holds the old level until an upgrade is applied */}
             <h2
               id="level-up-title"
-              className="font-display text-4xl font-extrabold leading-none text-coin short:text-3xl lg:text-6xl"
+              className="font-display text-4xl font-extrabold leading-none text-stage-thread dark:text-coin short:text-3xl lg:text-6xl"
             >
               Lên cấp {level + 1}!
             </h2>

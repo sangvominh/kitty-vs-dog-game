@@ -22,9 +22,24 @@
         margin: 0;
         padding: 0;
         overflow: hidden;
+        background: #bfe8ff;
+      }
+      [data-theme='dark'],
+      [data-theme='dark'] body {
         background: #1b1036;
       }
     </style>
+    <script>
+      // Before first paint, so the page never flashes the other theme. See src/lib/themeStore.ts
+      let theme = null;
+      try {
+        theme = localStorage.getItem('theme');
+      } catch {
+        // Storage is blocked: use the default
+      }
+      document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+      if (theme !== 'dark') document.querySelector('meta[name=theme-color]').content = '#bfe8ff';
+    </script>
   </head>
   <body>
     <div id="root"></div>

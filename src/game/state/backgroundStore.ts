@@ -9,11 +9,10 @@ import { get, set, del } from 'idb-keyval';
 
 // ── Preset background IDs ──────────────────────────────────────────
 export type PresetBackgroundId =
-  | 'night-sky'
-  | 'sunset-city'
-  | 'sakura'
-  | 'neon-grid'
-  | 'deep-ocean';
+  'sunny-meadow' | 'night-sky' | 'sunset-city' | 'sakura' | 'neon-grid' | 'deep-ocean';
+
+/** Lives here, not in themeStore, so the two stores don't import each other */
+export type ThemeId = 'light' | 'dark';
 
 export type BackgroundId = PresetBackgroundId | 'custom';
 
@@ -26,6 +25,12 @@ export interface PresetInfo {
 }
 
 export const PRESET_BACKGROUNDS: PresetInfo[] = [
+  {
+    id: 'sunny-meadow',
+    name: 'Đồng Cỏ Nắng',
+    emoji: '🌤️',
+    description: 'Trời xanh, mây trắng, cỏ và hoa',
+  },
   {
     id: 'night-sky',
     name: 'Bầu Trời Đêm',
@@ -58,6 +63,16 @@ export const PRESET_BACKGROUNDS: PresetInfo[] = [
   },
 ];
 
+/** Arena used in each theme until the player picks one */
+export const THEME_BACKGROUNDS: Record<ThemeId, PresetBackgroundId> = {
+  light: 'sunny-meadow',
+  dark: 'night-sky',
+};
+
+function defaultBackground(): PresetBackgroundId {
+  return THEME_BACKGROUNDS[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
+}
+
 // ── IndexedDB keys ─────────────────────────────────────────────────
 const BG_SETTINGS_KEY = 'bg-settings';
 const BG_CUSTOM_BLOB_KEY = 'bg-custom-blob';
@@ -86,7 +101,7 @@ export interface BackgroundStoreState {
 }
 
 export const useBackgroundStore = create<BackgroundStoreState>((set, get) => ({
-  selectedBg: 'night-sky',
+  selectedBg: defaultBackground(),
   customBlobUrl: null,
   isLoaded: false,
   errorMessage: null,
@@ -103,7 +118,7 @@ export const useBackgroundStore = create<BackgroundStoreState>((set, get) => ({
       }
 
       set({
-        selectedBg: settings?.selectedBg ?? 'night-sky',
+        selectedBg: settings?.selectedBg ?? defaultBackground(),
         customBlobUrl,
         isLoaded: true,
         errorMessage: null,
@@ -165,7 +180,8 @@ export const useBackgroundStore = create<BackgroundStoreState>((set, get) => ({
       const oldUrl = get().customBlobUrl;
       if (oldUrl) URL.revokeObjectURL(oldUrl);
 
-      const newBg: BackgroundId = get().selectedBg === 'custom' ? 'night-sky' : get().selectedBg;
+      const newBg: BackgroundId =
+        get().selectedBg === 'custom' ? defaultBackground() : get().selectedBg;
       set({ customBlobUrl: null, selectedBg: newBg, errorMessage: null });
 
       await idbSet(BG_SETTINGS_KEY, { selectedBg: newBg } as BgSettings);
