@@ -22,7 +22,7 @@ function draw(
 /** Dashed attack-range ring, drawn at 2× so it stays crisp */
 function drawRangeRing(scene: Phaser.Scene, key: string, radius: number, color: string): void {
   draw(scene, key, radius * 4, (ctx, c) => {
-    const r = c - 4;
+    const r = c - 5;
     const fill = ctx.createRadialGradient(c, c, r * 0.6, c, c, r);
     fill.addColorStop(0, 'rgba(255,255,255,0)');
     fill.addColorStop(1, `${color}2e`);
@@ -35,6 +35,10 @@ function drawRangeRing(scene: Phaser.Scene, key: string, radius: number, color: 
     const step = (Math.PI * 2 * r) / dashes;
     ctx.setLineDash([step * 0.5, step * 0.5]);
     ctx.lineCap = 'round';
+    // Ink outline keeps the ring readable on bright backgrounds
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = CSS.ink;
+    ctx.stroke();
     ctx.lineWidth = 5;
     ctx.strokeStyle = color;
     ctx.stroke();

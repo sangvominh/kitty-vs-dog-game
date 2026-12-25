@@ -80,15 +80,16 @@ function cloudBank(ctx: Ctx, random: Random, y: number, size: number, color: str
 }
 
 /** Darker corners and a stitched border that shows where the arena ends */
-export function paintFrame(ctx: Ctx): void {
+export function paintFrame(ctx: Ctx, bright = false): void {
   const vignette = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62);
-  vignette.addColorStop(0, 'rgba(18,8,38,0)');
-  vignette.addColorStop(1, 'rgba(18,8,38,0.45)');
+  const shade = bright ? '30,90,60' : '18,8,38';
+  vignette.addColorStop(0, `rgba(${shade},0)`);
+  vignette.addColorStop(1, `rgba(${shade},${bright ? 0.16 : 0.45})`);
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, W, H);
 
   ctx.save();
-  ctx.strokeStyle = 'rgba(255,92,134,0.5)';
+  ctx.strokeStyle = bright ? 'rgba(220,39,80,0.6)' : 'rgba(255,92,134,0.5)';
   ctx.lineWidth = 3;
   ctx.lineCap = 'round';
   ctx.setLineDash([16, 12]);
@@ -434,6 +435,92 @@ function paintDeepOcean(ctx: Ctx): void {
   }
 }
 
+// ── Sunny Meadow (light theme) ──────────────────────────────────────
+
+function cloud(ctx: Ctx, x: number, y: number, size: number, alpha: number): void {
+  // One path, so overlapping puffs do not show through each other
+  ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+  ctx.beginPath();
+  for (const [dx, dy, r] of [
+    [-0.95, 0.12, 0.38],
+    [-0.4, -0.12, 0.55],
+    [0.25, -0.2, 0.62],
+    [0.85, 0.08, 0.42],
+  ]) {
+    ctx.moveTo(x + (dx + r) * size, y + dy * size);
+    ctx.arc(x + dx * size, y + dy * size, r * size, 0, Math.PI * 2);
+  }
+  ctx.roundRect(x - size * 1.33, y, size * 2.6, size * 0.5, size * 0.25);
+  ctx.fill();
+}
+
+function hill(ctx: Ctx, color: string, top: number, wave: number, phase: number): void {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 16) {
+    ctx.lineTo(
+      x,
+      top + Math.sin(x * 0.0055 + phase) * wave + Math.sin(x * 0.013 + phase) * wave * 0.3,
+    );
+  }
+  ctx.lineTo(W, H);
+  ctx.fill();
+}
+
+function paintSunnyMeadow(ctx: Ctx): void {
+  const random = seeded(12);
+  const sky = ctx.createLinearGradient(0, 0, 0, 300);
+  sky.addColorStop(0, '#8fd6ff');
+  sky.addColorStop(1, '#dff5ff');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  glow(ctx, 1110, 90, 230, '255,244,190', 0.9);
+  ctx.fillStyle = '#ffe58a';
+  dot(ctx, 1110, 90, 42);
+  cloud(ctx, 210, 95, 62, 0.95);
+  cloud(ctx, 610, 65, 46, 0.8);
+  cloud(ctx, 890, 135, 52, 0.85);
+
+  hill(ctx, '#c3e9ad', 205, 26, 0.6);
+  hill(ctx, '#a5dd8b', 245, 24, 2.6);
+  hill(ctx, '#83cf77', 290, 14, 4.4);
+
+  // The meadow itself gets slightly deeper towards the viewer
+  const grass = ctx.createLinearGradient(0, 330, 0, H);
+  grass.addColorStop(0, 'rgba(108,195,106,0)');
+  grass.addColorStop(0.5, '#6cc36a');
+  grass.addColorStop(1, '#5cb560');
+  ctx.fillStyle = grass;
+  ctx.fillRect(0, 330, W, H - 330);
+
+  // Grass tufts, then flowers kept out of the middle, where they look like pickups
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(52,140,74,0.4)';
+  for (let i = 0; i < 90; i++) {
+    const x = random() * W;
+    const y = 360 + random() * (H - 380);
+    ctx.beginPath();
+    for (const lean of [-5, 0, 5]) {
+      ctx.moveTo(x + lean * 0.6, y);
+      ctx.lineTo(x + lean * 1.4, y - 9);
+    }
+    ctx.stroke();
+  }
+  for (let i = 0; i < 80; i++) {
+    const x = random() * W;
+    const y = 350 + random() * (H - 370);
+    const central = Math.abs(x - W / 2) < W * 0.3 && y < H - 90;
+    if (central) continue;
+    blossom(ctx, x, y, 6 + random() * 4, random() * 6, random() > 0.5 ? '#ffb3d1' : '#fff8ea');
+  }
+}
+
+/** Backgrounds light enough to need stronger range rings and a softer frame */
+export const BRIGHT_BACKGROUNDS: ReadonlySet<string> = new Set(['sunny-meadow']);
+
 /** Keyed by background id. A preset without a painter falls back to the night sky. */
 export const BACKGROUND_PAINTERS: Record<string, (ctx: Ctx) => void> = {
   'night-sky': paintNightSky,
@@ -441,4 +528,5 @@ export const BACKGROUND_PAINTERS: Record<string, (ctx: Ctx) => void> = {
   sakura: paintSakura,
   'neon-grid': paintNeonGrid,
   'deep-ocean': paintDeepOcean,
+  'sunny-meadow': paintSunnyMeadow,
 };

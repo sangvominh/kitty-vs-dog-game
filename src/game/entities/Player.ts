@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { CATEGORY, MASK } from './CollisionCategories';
 import type { ActionState } from '../state/spriteTypes';
+import { useBackgroundStore } from '../state/backgroundStore';
+import { BRIGHT_BACKGROUNDS } from '../systems/backgroundPainters';
 import { AssetManifest } from '../assets/AssetManifest';
 import { DEPTH, fitSprite, setRelativeScale } from '../visuals';
 
@@ -45,6 +47,7 @@ export class Player {
 
   // Attack range visual indicator
   private rangeIndicator: Phaser.GameObjects.Image;
+  private readonly rangeAlpha: number;
 
   // ── Action State Tracking ──
   public currentAction: ActionState = 'idle';
@@ -97,6 +100,7 @@ export class Player {
       .setDepth(DEPTH.indicator)
       .setVisible(false);
 
+    this.rangeAlpha = BRIGHT_BACKGROUNDS.has(useBackgroundStore.getState().selectedBg) ? 0.7 : 0.38;
     this.rangeIndicator = scene.add
       .image(config.x, config.y, `range-${config.id}`)
       .setDepth(DEPTH.range);
@@ -179,7 +183,7 @@ export class Player {
       .setPosition(this.x, this.y)
       .setDisplaySize(this.attackRange * 2, this.attackRange * 2)
       .setRotation(time * 0.0001)
-      .setAlpha(this.ammo > 0 ? 0.38 : 0.14);
+      .setAlpha(this.ammo > 0 ? this.rangeAlpha : this.rangeAlpha * 0.4);
   }
 
   private updateEmptyIndicator(time: number): void {

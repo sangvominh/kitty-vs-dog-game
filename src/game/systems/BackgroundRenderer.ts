@@ -12,7 +12,7 @@ import type { BackgroundId } from '../state/backgroundStore';
 import { useBackgroundStore } from '../state/backgroundStore';
 import { loadBlobAsTexture } from '../scenes/BootScene';
 import { isSceneAlive } from '../visuals';
-import { BACKGROUND_PAINTERS, paintFrame } from './backgroundPainters';
+import { BACKGROUND_PAINTERS, BRIGHT_BACKGROUNDS, paintFrame } from './backgroundPainters';
 
 const DEPTH_BASE = -100;
 
@@ -46,7 +46,7 @@ export class BackgroundRenderer {
       `__bg_${id}`,
       (ctx) => {
         BACKGROUND_PAINTERS[id](ctx);
-        paintFrame(ctx);
+        paintFrame(ctx, BRIGHT_BACKGROUNDS.has(id));
       },
       DEPTH_BASE,
     );
@@ -66,6 +66,9 @@ export class BackgroundRenderer {
         break;
       case 'neon-grid':
         this.addDrift('particle-white', [0xff5cf4, 0x5ce1ff], { speedY: [-16, -4], scale: 0.25 });
+        break;
+      case 'sunny-meadow':
+        this.addDrift(this.petalTexture(), [0xffffff, 0xffb3d1], { speedY: [6, 18], scale: 0.6 });
         break;
       case 'deep-ocean':
         this.addDrift('fx-ring', [0x9be7ff], { speedY: [-30, -14], scale: 0.05 });
@@ -98,7 +101,7 @@ export class BackgroundRenderer {
       .setScale(scale)
       .setCrop((img.width - cropWidth) / 2, (img.height - cropHeight) / 2, cropWidth, cropHeight);
 
-    this.addPainted('__bg_frame', paintFrame, DEPTH_BASE + 1);
+    this.addPainted('__bg_frame', (ctx) => paintFrame(ctx), DEPTH_BASE + 1);
     return true;
   }
 
