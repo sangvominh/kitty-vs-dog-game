@@ -50,8 +50,8 @@ export function GameOverOverlay() {
     <div role="dialog" aria-modal="true" aria-labelledby="game-over-title" className="overlay">
       <div className="panel w-full max-w-md animate-pop-in p-6 text-center short:p-4">
         <div className="mb-2 flex justify-center gap-1 short:hidden">
-          <img src="/assets/kitty.svg" alt="" className="size-16 -rotate-12" />
-          <img src="/assets/doggo.svg" alt="" className="size-16 rotate-12" />
+          <img src="assets/kitty.svg" alt="" className="size-16 -rotate-12" />
+          <img src="assets/doggo.svg" alt="" className="size-16 rotate-12" />
         </div>
         <h2 id="game-over-title" className="font-display text-3xl font-bold leading-tight">
           Trận đấu kết thúc

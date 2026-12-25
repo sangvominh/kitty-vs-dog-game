@@ -52,6 +52,8 @@ function serveLocalData(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Relative URLs, so the build also works under a sub-path such as GitHub Pages
+  base: './',
   plugins: [react(), serveLocalData()],
   resolve: {
     alias: {

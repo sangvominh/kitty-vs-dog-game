@@ -84,7 +84,7 @@ export function HUD() {
             </div>
 
             <div className="mt-1.5 flex items-center gap-2 text-sm font-bold tabular-nums">
-              <PlayerAmmo sprite="/assets/kitty.svg" label="Đạn của Kitty" value={kittyAmmo} />
+              <PlayerAmmo sprite="assets/kitty.svg" label="Đạn của Kitty" value={kittyAmmo} />
               {tetherBroken ? (
                 <span className="flex-1 text-center text-xs text-stage-thread">Dây đã đứt</span>
               ) : (
@@ -106,7 +106,7 @@ export function HUD() {
                 </div>
               )}
               <PlayerAmmo
-                sprite="/assets/doggo.svg"
+                sprite="assets/doggo.svg"
                 label="Thể lực của Doggo"
                 value={doggoStamina}
               />

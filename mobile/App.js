@@ -5,23 +5,25 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
+const PUBLISHED_GAME_URL = 'https://sangvominh.github.io/kitty-vs-dog-game/';
+
 /**
  * Địa chỉ của game.
- * - Khi đã đưa game lên mạng: đặt EXPO_PUBLIC_GAME_URL trước khi build app.
+ * - App đã build dùng bản trên mạng, hoặc EXPO_PUBLIC_GAME_URL nếu có đặt.
  * - Khi phát triển: tự lấy IP của máy tính đang chạy Expo, nên chỉ cần chạy
  *   `npm run dev:phone` ở thư mục gốc và để điện thoại dùng chung Wi-Fi.
  */
 function getGameUrl() {
   if (process.env.EXPO_PUBLIC_GAME_URL) return process.env.EXPO_PUBLIC_GAME_URL;
 
-  const computer = Constants.expoConfig?.hostUri?.split(':')[0];
-  return computer ? `http://${computer}:5173` : null;
+  const computer = __DEV__ && Constants.expoConfig?.hostUri?.split(':')[0];
+  return computer ? `http://${computer}:5173` : PUBLISHED_GAME_URL;
 }
 
 const GAME_URL = getGameUrl();
 
 export default function App() {
-  const [failed, setFailed] = useState(!GAME_URL);
+  const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   const retry = () => {
@@ -37,15 +39,11 @@ export default function App() {
           <View style={styles.message}>
             <Text style={styles.title}>Chưa mở được game</Text>
             <Text style={styles.text}>
-              {GAME_URL
-                ? `Không kết nối được tới ${GAME_URL}. Kiểm tra mạng rồi thử lại.`
-                : 'App chưa có địa chỉ game (EXPO_PUBLIC_GAME_URL).'}
+              Không kết nối được tới {GAME_URL}. Kiểm tra mạng rồi thử lại.
             </Text>
-            {GAME_URL && (
-              <Pressable style={styles.button} onPress={retry}>
-                <Text style={styles.buttonText}>Thử lại</Text>
-              </Pressable>
-            )}
+            <Pressable style={styles.button} onPress={retry}>
+              <Text style={styles.buttonText}>Thử lại</Text>
+            </Pressable>
           </View>
         ) : (
           <WebView
