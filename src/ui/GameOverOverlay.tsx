@@ -1,8 +1,17 @@
+import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../game/state/gameStore';
 import { useSettingsStore } from '../lib/settingsStore';
 import { getDifficulty } from '../game/state/difficultyConfig';
-import { recordGameEnd } from '../lib/settingsStorage';
-import { useEffect } from 'react';
+import { loadSettings, recordGameEnd } from '../lib/settingsStorage';
+import { formatTime } from './formatTime';
+
+const QUOTES = [
+  'Deadline không đợi ai, kể cả người đang yêu.',
+  'Người yêu cũ vẫn khỏe. Hai bạn thì không.',
+  'Hóa đơn tháng này đã thanh toán luôn hai bạn.',
+  'Tình thì đầy mà máu thì cạn.',
+  'Yêu nhau mấy núi cũng trèo, gặp deadline thì nằm.',
+];
 
 export function GameOverOverlay() {
   const gameState = useGameStore((s) => s.gameState);
@@ -11,107 +20,98 @@ export function GameOverOverlay() {
   const level = useGameStore((s) => s.level);
   const elapsedTime = useGameStore((s) => s.elapsedTime);
   const setShowCustomize = useGameStore((s) => s.setShowCustomize);
-  const difficultyId = useSettingsStore((s) => s.difficultyId);
+  const restart = useGameStore((s) => s.restart);
   const setScreen = useSettingsStore((s) => s.setScreen);
-  const diffConfig = getDifficulty(difficultyId);
+  const difficultyId = useSettingsStore((s) => s.difficultyId);
+  const diff = getDifficulty(difficultyId);
+
+  const [quote] = useState(() => QUOTES[Math.floor(Math.random() * QUOTES.length)]);
+  /** Best wave before this match; null until loaded. */
+  const [previousBest, setPreviousBest] = useState<number | null>(null);
+  const recorded = useRef(false);
 
   useEffect(() => {
-    if (gameState === 'game-over') {
-      recordGameEnd(waveNumber, difficultyId).catch(console.warn);
-    }
+    // Record once per match, and read the old best before it is overwritten
+    if (gameState !== 'game-over' || recorded.current) return;
+    recorded.current = true;
+    loadSettings()
+      .then((settings) => {
+        setPreviousBest(settings.bestWaves[difficultyId] ?? 0);
+        return recordGameEnd(waveNumber, difficultyId);
+      })
+      .catch(console.warn);
   }, [gameState, waveNumber, difficultyId]);
 
   if (gameState !== 'game-over') return null;
 
-  const minutes = Math.floor(elapsedTime / 60000);
-  const seconds = Math.floor((elapsedTime % 60000) / 1000);
+  const isRecord = previousBest !== null && waveNumber > previousBest;
 
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-auto">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" />
-
-      {/* Card */}
-      <div className="relative z-10 w-[420px] frosted-glass rounded-2xl p-8 text-center animate-fade-in-up shadow-lg">
-        {/* Game Over Title */}
-        <div className="mb-2">
-          <span className="material-icons-round text-red-400 text-5xl mb-2 block">
-            sentiment_very_dissatisfied
-          </span>
-          <h2 className="text-3xl font-extrabold text-slate-800">Trận Đấu Kết Thúc</h2>
+    <div role="dialog" aria-modal="true" aria-labelledby="game-over-title" className="overlay">
+      <div className="panel w-full max-w-md animate-pop-in p-6 text-center short:p-4">
+        <div className="mb-2 flex justify-center gap-1 short:hidden">
+          <img src="/assets/kitty.svg" alt="" className="size-16 -rotate-12" />
+          <img src="/assets/doggo.svg" alt="" className="size-16 rotate-12" />
         </div>
-        <p className="text-sm text-slate-500 mb-6 flex items-center justify-center gap-2">
-          <span>{diffConfig.icon}</span>
-          <span className="font-semibold">{diffConfig.name}</span>
-        </p>
+        <h2 id="game-over-title" className="font-display text-3xl font-bold leading-tight">
+          Trận đấu kết thúc
+        </h2>
+        <p className="mt-1 text-sm">{quote}</p>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-3 gap-3 mb-6">
-          <StatCard
-            icon="waves"
-            label="Đợt"
-            value={String(waveNumber)}
-            color="text-[var(--color-primary)]"
-          />
-          <StatCard icon="trending_up" label="Cấp" value={String(level)} color="text-purple-500" />
-          <StatCard icon="paid" label="Xu" value={String(coins)} color="text-amber-500" />
-        </div>
-
-        {/* Time */}
-        <div className="frosted-glass rounded-xl px-4 py-2 mb-8 inline-flex items-center gap-2">
-          <span className="material-icons-round text-slate-400 text-sm">timer</span>
-          <span className="text-lg font-black text-slate-700 tabular-nums">
-            {minutes}:{seconds.toString().padStart(2, '0')}
-          </span>
-        </div>
-
-        {/* Actions */}
-        <div className="flex flex-col gap-3">
-          <button
-            onClick={() => window.location.reload()}
-            className="w-full py-4 px-6 rounded-full bg-[var(--color-primary)] hover:bg-blue-600 text-white font-extrabold text-base shadow-lg shadow-[var(--color-primary)]/30 transition-all active:scale-95 flex items-center justify-center gap-2"
-          >
-            <span className="material-icons-round text-xl">replay</span>
-            Chơi Lại
-          </button>
-          <div className="flex gap-3">
-            <button
-              onClick={() => setShowCustomize(true)}
-              className="flex-1 py-3 px-4 rounded-full glass-panel hover:bg-white/80 font-bold text-slate-600 text-sm transition-all active:scale-95 flex items-center justify-center gap-2 border border-slate-200/60"
-            >
-              <span className="material-icons-round text-base">checkroom</span>
-              Trang phục
-            </button>
-            <button
-              onClick={() => setScreen('main-menu')}
-              className="flex-1 py-3 px-4 rounded-full glass-panel hover:bg-white/80 font-bold text-slate-600 text-sm transition-all active:scale-95 flex items-center justify-center gap-2 border border-slate-200/60"
-            >
-              <span className="material-icons-round text-base">home</span>
-              Trở về
-            </button>
+        <div className="well my-4 p-4 short:my-3 short:p-2">
+          <div className="font-display text-5xl font-extrabold leading-none text-thread short:text-4xl">
+            Đợt {waveNumber}
           </div>
+          {/* Fixed height so the panel does not jump when the saved best loads */}
+          <p className="mt-1 h-5 text-sm font-semibold">
+            {isRecord
+              ? `Kỷ lục mới ở mức ${diff.name}!`
+              : previousBest !== null && `Kỷ lục mức ${diff.name}: đợt ${previousBest}`}
+          </p>
+          <dl className="mt-3 grid grid-cols-3 gap-2 short:mt-1">
+            <Stat label="Thời gian" value={formatTime(elapsedTime)} />
+            <Stat label="Cấp" value={String(level)} />
+            <Stat label="Xu" value={String(coins)} />
+          </dl>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            autoFocus
+            className="btn btn-primary col-span-2 min-h-13 text-xl"
+            onClick={restart}
+          >
+            <Icon name="replay" />
+            Chơi lại
+          </button>
+          <button type="button" className="btn px-3" onClick={() => setShowCustomize(true)}>
+            <Icon name="checkroom" />
+            Trang phục
+          </button>
+          <button type="button" className="btn px-3" onClick={() => setScreen('main-menu')}>
+            <Icon name="home" />
+            Về menu
+          </button>
         </div>
       </div>
     </div>
   );
 }
 
-function StatCard({
-  icon,
-  label,
-  value,
-  color,
-}: {
-  icon: string;
-  label: string;
-  value: string;
-  color: string;
-}) {
+function Icon({ name }: { name: string }) {
   return (
-    <div className="bg-white/40 rounded-xl py-3 px-2 border border-white/60">
-      <span className={`material-icons-round text-lg ${color} mb-1 block`}>{icon}</span>
-      <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{label}</div>
-      <div className="text-2xl font-black text-slate-800 tabular-nums">{value}</div>
+    <span aria-hidden="true" className="material-icons-round text-xl">
+      {name}
+    </span>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col-reverse">
+      <dt className="text-xs font-medium">{label}</dt>
+      <dd className="font-display text-xl font-bold leading-tight tabular-nums">{value}</dd>
     </div>
   );
 }
