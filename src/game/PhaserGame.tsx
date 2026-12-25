@@ -11,8 +11,14 @@ export function PhaserGame() {
     const container = containerRef.current;
     if (!container) return;
 
+    // Match the page around the arena, which depends on the light or dark theme
+    const stageColor = getComputedStyle(document.documentElement)
+      .getPropertyValue('--color-stage')
+      .trim();
+
     const game = new Phaser.Game({
       ...gameConfig,
+      backgroundColor: stageColor || gameConfig.backgroundColor,
       parent: container,
       width: Math.round(container.clientWidth * renderScale()),
       height: Math.round(container.clientHeight * renderScale()),

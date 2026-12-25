@@ -83,12 +83,12 @@ function Stick({ player }: { player: PlayerId }) {
       onLostPointerCapture={handleEnd}
     >
       <div
-        className={`pointer-events-none absolute size-32 -translate-x-1/2 rounded-full border-3 bg-night/40 ${
+        className={`pointer-events-none absolute size-32 -translate-x-1/2 rounded-full border-3 border-ink bg-cream/35 ${
           origin
             ? '-translate-y-1/2'
             : `left-1/2 ${rest} bottom-[calc(env(safe-area-inset-bottom)+3rem)] opacity-70 landscape:bottom-[calc(env(safe-area-inset-bottom)+1.25rem)]`
         }`}
-        style={{ borderColor: color, ...(origin && { left: origin.x, top: origin.y }) }}
+        style={origin ? { left: origin.x, top: origin.y } : undefined}
       >
         <div
           ref={knob}
