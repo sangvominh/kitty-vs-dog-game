@@ -60,6 +60,11 @@ export interface GameStore {
 
   // Reset
   reset: () => void;
+
+  /** Changes on every restart; App uses it as the key that remounts the Phaser game */
+  runId: number;
+  /** Start a new run on the current difficulty */
+  restart: () => void;
 }
 
 const initialState = {
@@ -108,4 +113,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setShowCustomize: (show: boolean) => set({ showCustomize: show }),
   setMaxHealth: (hp: number) => set({ maxHealth: hp, health: hp }),
   reset: () => set(initialState),
+  runId: 0,
+  restart: () => set({ ...initialState, runId: get().runId + 1 }),
 }));

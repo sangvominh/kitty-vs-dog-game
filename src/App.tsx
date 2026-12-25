@@ -16,6 +16,9 @@ function App() {
   const showCustomize = useGameStore((s) => s.showCustomize);
   const setShowCustomize = useGameStore((s) => s.setShowCustomize);
 
+  const runId = useGameStore((s) => s.runId);
+  const restart = useGameStore((s) => s.restart);
+
   // Settings store (difficulty, menu screen)
   const screen = useSettingsStore((s) => s.screen);
   const setScreen = useSettingsStore((s) => s.setScreen);
@@ -49,43 +52,36 @@ function App() {
     }
   }, [bgLoaded, loadBgSettings]);
 
-  // Customize overlay (shared between menu and in-game)
-  if (showCustomize || screen === 'customizing') {
-    return (
-      <div className="relative w-screen h-screen overflow-hidden bg-gray-50">
-        <CustomizeOverlay
-          onClose={() => {
-            setShowCustomize(false);
-            if (screen === 'customizing') {
-              setScreen('main-menu');
-            }
-          }}
-        />
-      </div>
-    );
-  }
+  const closeCustomize = () => {
+    setShowCustomize(false);
+    if (screen === 'customizing') setScreen('main-menu');
+  };
 
-  // Main menu — show before game starts
-  if (screen === 'main-menu') {
-    return (
-      <div className="relative w-screen h-screen overflow-hidden">
+  return (
+    <div className="relative w-screen h-dvh overflow-hidden bg-night">
+      {screen === 'playing' && (
+        <>
+          <PhaserGame key={runId} />
+          <HUD />
+
+          {gameState === 'paused' && <PauseOverlay />}
+          {gameState === 'level-up' && <LevelUpOverlay />}
+          {gameState === 'game-over' && <GameOverOverlay />}
+        </>
+      )}
+
+      {screen === 'main-menu' && (
         <DifficultySelect
-          onPlay={() => setScreen('playing')}
+          onPlay={() => {
+            restart();
+            setScreen('playing');
+          }}
           onCustomize={() => setScreen('customizing')}
         />
-      </div>
-    );
-  }
+      )}
 
-  // In-game screen
-  return (
-    <div className="relative w-screen h-screen overflow-hidden">
-      <PhaserGame />
-      <HUD />
-
-      {gameState === 'paused' && <PauseOverlay />}
-      {gameState === 'level-up' && <LevelUpOverlay />}
-      {gameState === 'game-over' && <GameOverOverlay />}
+      {/* Drawn over the match instead of replacing it, so opening it does not end the run */}
+      {(showCustomize || screen === 'customizing') && <CustomizeOverlay onClose={closeCustomize} />}
     </div>
   );
 }
