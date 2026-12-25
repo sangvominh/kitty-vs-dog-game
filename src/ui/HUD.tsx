@@ -49,7 +49,7 @@ export function HUD() {
   const xpPct =
     xpRange > 0 ? Math.max(0, Math.min(100, ((coins - previousThreshold) / xpRange) * 100)) : 0;
 
-  const healthColor = lowHealth ? 'bg-thread-light' : healthPct <= 60 ? 'bg-coin' : 'bg-heal';
+  const healthColor = lowHealth ? 'bg-stage-thread' : healthPct <= 60 ? 'bg-amber-500' : 'bg-heal';
 
   return (
     <div className="absolute inset-0 z-10 pointer-events-none">
@@ -63,14 +63,14 @@ export function HUD() {
         <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
           <div className="hud-plate px-3 py-2">
             <div className="flex items-center gap-2">
-              <HudIcon name="favorite" className="text-lg text-thread-light" />
+              <HudIcon name="favorite" className="text-lg text-stage-thread" />
               <div
                 role="progressbar"
                 aria-label="Máu"
                 aria-valuenow={health}
                 aria-valuemin={0}
                 aria-valuemax={maxHealth}
-                className="h-3 flex-1 overflow-hidden rounded-full bg-cream/20"
+                className="h-3 flex-1 overflow-hidden rounded-full bg-on-stage/20"
               >
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${healthColor}`}
@@ -79,14 +79,14 @@ export function HUD() {
               </div>
               <span className="text-sm font-bold tabular-nums">
                 {health}
-                <span className="text-xs font-medium text-cream/80">/{maxHealth}</span>
+                <span className="text-xs font-medium text-on-stage/80">/{maxHealth}</span>
               </span>
             </div>
 
             <div className="mt-1.5 flex items-center gap-2 text-sm font-bold tabular-nums">
               <PlayerAmmo sprite="/assets/kitty.svg" label="Đạn của Kitty" value={kittyAmmo} />
               {tetherBroken ? (
-                <span className="flex-1 text-center text-xs text-thread-light">Dây đã đứt</span>
+                <span className="flex-1 text-center text-xs text-stage-thread">Dây đã đứt</span>
               ) : (
                 <div
                   role="progressbar"
@@ -95,11 +95,11 @@ export function HUD() {
                   aria-valuenow={Math.round(tetherPct)}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  className="h-1.5 flex-1 overflow-hidden rounded-full bg-cream/20"
+                  className="h-1.5 flex-1 overflow-hidden rounded-full bg-on-stage/20"
                 >
                   <div
                     className={`mx-auto h-full rounded-full transition-all duration-300 ${
-                      tetherPct < 30 ? 'bg-coin' : 'bg-thread-light'
+                      tetherPct < 30 ? 'bg-amber-500' : 'bg-stage-thread'
                     }`}
                     style={{ width: `${tetherPct}%` }}
                   />
@@ -136,14 +136,14 @@ export function HUD() {
               aria-valuenow={Math.round(xpPct)}
               aria-valuemin={0}
               aria-valuemax={100}
-              className="h-2 flex-1 overflow-hidden rounded-full bg-cream/20"
+              className="h-2 flex-1 overflow-hidden rounded-full bg-on-stage/20"
             >
               <div
-                className="h-full rounded-full bg-coin transition-all duration-500"
+                className="h-full rounded-full bg-amber-500 transition-all duration-500"
                 style={{ width: `${xpPct}%` }}
               />
             </div>
-            <span className="tabular-nums text-coin">
+            <span className="tabular-nums text-stage-coin">
               {coins}/{nextLevelThreshold} xu
             </span>
           </div>
@@ -172,7 +172,7 @@ function PlayerAmmo({ sprite, label, value }: { sprite: string; label: string; v
     <span className="flex items-center gap-1" title={label}>
       <img src={sprite} alt="" className="size-6" />
       <span className="sr-only">{label}</span>
-      <span className={`min-w-[2ch] text-center ${value === 0 ? 'text-thread-light' : ''}`}>
+      <span className={`min-w-[2ch] text-center ${value === 0 ? 'text-stage-thread' : ''}`}>
         {value}
       </span>
     </span>

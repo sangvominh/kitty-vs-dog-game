@@ -11,6 +11,7 @@ import type { PresetBackgroundId } from '../game/state/backgroundStore';
 
 /** Sky gradients, same stops as BackgroundRenderer */
 const PREVIEW_GRADIENT: Record<PresetBackgroundId, string> = {
+  'sunny-meadow': 'linear-gradient(#8fd6ff, #dff5ff 70%)',
   'night-sky': 'linear-gradient(#0b0e2a, #151040 35%, #1a0a3e 65%, #0d0d1a)',
   'sunset-city':
     'linear-gradient(#1a0533, #4a1942 20%, #c0392b 45%, #e67e22 60%, #f39c12 75%, #1a1a2e)',
@@ -39,6 +40,16 @@ const SPOTS = [
 ];
 
 const PREVIEW_ART: Record<PresetBackgroundId, ReactNode> = {
+  'sunny-meadow': (
+    <>
+      <circle cx="26" cy="22" r="10" fill="#ffd23f" />
+      <path d="M96 34a8 8 0 0 1 3-15 12 12 0 0 1 23-3 10 10 0 0 1 14 18z" fill="#fff" />
+      <path d="M0 58Q40 34 84 54T160 48V90H0z" fill="#a5dd8b" />
+      <path d="M0 74Q50 54 100 70T160 66V90H0z" fill="#6cc36a" />
+      <circle cx="40" cy="78" r="2.5" fill="#ffb3d1" />
+      <circle cx="112" cy="80" r="2.5" fill="#fff8ea" />
+    </>
+  ),
   'night-sky': (
     <>
       <circle cx="45" cy="40" r="30" fill="#6c3483" opacity="0.25" />

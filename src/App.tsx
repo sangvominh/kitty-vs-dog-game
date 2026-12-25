@@ -58,7 +58,7 @@ function App() {
   };
 
   return (
-    <div className="relative w-screen h-dvh overflow-hidden bg-night">
+    <div className="relative w-screen h-dvh overflow-hidden bg-stage">
       {screen === 'playing' && (
         <>
           <PhaserGame key={runId} />
