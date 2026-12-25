@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { CATEGORY, MASK } from './CollisionCategories';
+import { AssetManifest } from '../assets/AssetManifest';
+import { DEPTH, fitSprite, setRelativeScale } from '../visuals';
 
 const Matter = (Phaser.Physics.Matter as any).Matter as any;
 
@@ -9,11 +11,13 @@ export class Coin {
   public sprite!: Phaser.GameObjects.Sprite;
   public active: boolean = false;
   public value: number = 1;
+  private spawnTime: number = 0;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
 
-    this.sprite = scene.add.sprite(0, 0, 'coin');
+    this.sprite = scene.add.sprite(0, 0, 'coin').setDepth(DEPTH.coin);
+    fitSprite(this.sprite, AssetManifest.coin.width, AssetManifest.coin.height);
     this.sprite.setVisible(false);
 
     // Sensor body — detects overlap but doesn't physically block
@@ -40,8 +44,20 @@ export class Coin {
     Matter.Body.setStatic(this.body, false);
     this.body.collisionFilter.mask = MASK.COIN;
 
+    this.spawnTime = this.scene.time.now;
     this.sprite.setPosition(clampedX, clampedY);
     this.sprite.setVisible(true);
+    this.update(this.spawnTime);
+  }
+
+  /** Pop in, then keep turning and bobbing so coins stand out from the background */
+  update(time: number): void {
+    if (!this.active) return;
+    const age = time - this.spawnTime;
+    const pop = Phaser.Math.Easing.Back.Out(Phaser.Math.Clamp(age / 250, 0, 1));
+    const turn = 0.65 + 0.35 * Math.cos(age * 0.004);
+    setRelativeScale(this.sprite, pop * turn, pop);
+    this.sprite.y = this.body.position.y + Math.sin(age * 0.004) * 2;
   }
 
   deactivate(): void {

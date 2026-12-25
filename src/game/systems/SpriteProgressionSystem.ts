@@ -14,28 +14,15 @@ import {
   type EntityId,
   type ActionState,
 } from '../state/spriteTypes';
+import { fitSprite } from '../visuals';
 
 /**
  * Apply the correct custom display size to a sprite for a given entity type.
- * Preserves aspect ratio by computing scale factor from the larger dimension.
+ * Preserves aspect ratio.
  */
 export function applyCustomSpriteSize(sprite: Phaser.GameObjects.Sprite, entityId: EntityId): void {
-  const sizes = DEFAULT_DISPLAY_SIZES[entityId];
-  const texture = sprite.texture;
-  const sourceWidth = texture.source[0]?.width ?? sizes.customWidth;
-  const sourceHeight = texture.source[0]?.height ?? sizes.customHeight;
-
-  if (sourceWidth === 0 || sourceHeight === 0) {
-    sprite.setDisplaySize(sizes.customWidth, sizes.customHeight);
-    return;
-  }
-
-  // Compute scale to fit within target dimensions while preserving aspect ratio
-  const scaleX = sizes.customWidth / sourceWidth;
-  const scaleY = sizes.customHeight / sourceHeight;
-  const scale = Math.min(scaleX, scaleY);
-
-  sprite.setDisplaySize(sourceWidth * scale, sourceHeight * scale);
+  const { customWidth, customHeight } = DEFAULT_DISPLAY_SIZES[entityId];
+  fitSprite(sprite, customWidth, customHeight);
 }
 
 /** Map boss FSM state to ActionState */
@@ -100,7 +87,7 @@ export class SpriteProgressionSystem {
    */
   updateBossTexture(enemy: EnemyExLover, bossLevel: number): void {
     const action = bossStateToAction(enemy.fsmState);
-    this.applyActionTextureToEnemy(enemy, 'boss', bossLevel, action);
+    this.applyActionTextureToEnemy(enemy, 'boss', this.availableBossLevel(bossLevel), action);
   }
 
   /**
@@ -155,25 +142,22 @@ export class SpriteProgressionSystem {
     levelIndex: number,
     action: ActionState,
   ): void {
-    const textureKey = textureKeyFor(entityId, levelIndex, action);
-    const cacheKey = `${entityId}-enemy-${levelIndex}`;
+    const actionKey = textureKeyFor(entityId, levelIndex, action);
+    const idleKey = textureKeyFor(entityId, levelIndex, 'idle');
+    const textureKey = this.scene.textures.exists(actionKey) ? actionKey : idleKey;
 
-    if (this.lastTextureKey.get(cacheKey) === textureKey) return;
+    // Bosses are pooled, so compare with what this sprite shows rather than a shared cache
+    if (enemy.sprite.texture.key === textureKey || !this.scene.textures.exists(textureKey)) return;
 
-    if (this.scene.textures.exists(textureKey)) {
-      enemy.sprite.setTexture(textureKey);
-      applyCustomSpriteSize(enemy.sprite, entityId);
-      this.lastTextureKey.set(cacheKey, textureKey);
-    } else {
-      // Fallback to idle
-      const idleKey = textureKeyFor(entityId, levelIndex, 'idle');
-      if (action !== 'idle' && this.scene.textures.exists(idleKey)) {
-        if (this.lastTextureKey.get(cacheKey) !== idleKey) {
-          enemy.sprite.setTexture(idleKey);
-          applyCustomSpriteSize(enemy.sprite, entityId);
-          this.lastTextureKey.set(cacheKey, idleKey);
-        }
-      }
+    enemy.sprite.setTexture(textureKey);
+    applyCustomSpriteSize(enemy.sprite, entityId);
+  }
+
+  /** The highest uploaded boss level that is not above the requested one */
+  private availableBossLevel(bossLevel: number): number {
+    for (let level = bossLevel; level > 0; level--) {
+      if (this.scene.textures.exists(textureKeyFor('boss', level, 'idle'))) return level;
     }
+    return 0;
   }
 }

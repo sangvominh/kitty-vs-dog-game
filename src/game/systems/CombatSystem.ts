@@ -8,6 +8,9 @@ import { Coin } from '../entities/Coin';
 import type { SpawnSystem } from './SpawnSystem';
 import type { DamageNumberSystem } from './DamageNumberSystem';
 import type { LoveReloadSystem } from './LoveReloadSystem';
+import type { EffectsSystem } from './EffectsSystem';
+import { AssetManifest } from '../assets/AssetManifest';
+import { COLOR, CSS } from '../visuals';
 import { useGameStore } from '../state/gameStore';
 import { useSettingsStore } from '../../lib/settingsStore';
 import { getDifficulty } from '../state/difficultyConfig';
@@ -25,6 +28,7 @@ export class CombatSystem {
   private spawnSystem!: SpawnSystem;
   private damageNumbers: DamageNumberSystem | null = null;
   private loveReloadSystem: LoveReloadSystem | null = null;
+  private effects: EffectsSystem | null = null;
 
   // Projectile pool
   private rangedPool: Projectile[] = [];
@@ -52,6 +56,10 @@ export class CombatSystem {
 
   setLoveReloadSystem(lrs: LoveReloadSystem): void {
     this.loveReloadSystem = lrs;
+  }
+
+  setEffects(effects: EffectsSystem): void {
+    this.effects = effects;
   }
 
   private preallocatePools(): void {
@@ -141,7 +149,8 @@ export class CombatSystem {
 
     // Show damage number on player
     const player = playerId === 'kitty' ? this.kitty : this.doggo;
-    this.damageNumbers?.spawn(player.x, player.y, enemy.contactDamage, '#ff4444');
+    this.damageNumbers?.spawnHurt(player.x, player.y, enemy.contactDamage);
+    this.effects?.playerHurt(player.x, player.y);
 
     // Trigger hurt action for sprite swap
     player.setTemporaryAction('hurt', now);
@@ -167,7 +176,8 @@ export class CombatSystem {
     projectile.deactivate();
 
     // Show damage number on enemy
-    this.damageNumbers?.spawn(enemy.x, enemy.y, projectile.damage, '#00ffff');
+    this.damageNumbers?.spawn(enemy.x, enemy.y, projectile.damage, CSS.kitty);
+    this.effects?.hit(enemy.x, enemy.y, COLOR.kitty);
 
     if (isDead) {
       this.onEnemyDeath(enemy);
@@ -196,6 +206,7 @@ export class CombatSystem {
 
     const store = useGameStore.getState();
     store.setCoins(store.coins + coin.value);
+    this.effects?.coinPickup(coin.sprite.x, coin.sprite.y);
     coin.deactivate();
   }
 
@@ -206,6 +217,13 @@ export class CombatSystem {
 
     // Spawn coin at enemy position
     this.spawnCoin(enemy.x, enemy.y, coinValue);
+
+    this.effects?.enemyDeath(
+      enemy.x,
+      enemy.y,
+      AssetManifest[`enemy-${enemy.type}`].color,
+      enemy.type === 'ex-lover',
+    );
 
     // Deactivate enemy
     enemy.deactivate();
@@ -231,6 +249,10 @@ export class CombatSystem {
     // Update projectiles
     for (const proj of this.projectiles) {
       proj.update();
+    }
+
+    for (const coin of this.coins) {
+      coin.update(time);
     }
   }
 
@@ -287,10 +309,15 @@ export class CombatSystem {
         const isDead = enemy.takeDamage(this.tether.clotheslineDamage);
 
         // Consume tether durability
-        this.tether.consumeDurability();
+        const snapped = this.tether.consumeDurability();
 
         // Show clothesline damage number
-        this.damageNumbers?.spawn(enemy.x, enemy.y, this.tether.clotheslineDamage, '#ffffff');
+        this.damageNumbers?.spawn(enemy.x, enemy.y, this.tether.clotheslineDamage, CSS.cream);
+        this.effects?.hit(enemy.x, enemy.y, COLOR.threadLight);
+        if (snapped) {
+          const mid = this.tether.getMidpoint();
+          this.effects?.ropeSnap(mid.x, mid.y);
+        }
 
         // Compute knockback perpendicular to rope
         const ropeNx = posB.x - posA.x;
@@ -385,6 +412,7 @@ export class CombatSystem {
 
   private performMeleeSwing(player: Player, enemies: Enemy[], damageMultiplier: number = 1): void {
     const damage = Math.floor(player.attackDamage * damageMultiplier);
+    this.effects?.meleeSwing(player.x, player.y, player.attackRange);
     // Virtual melee attack — distance query, no projectile body
     for (const enemy of enemies) {
       if (!enemy.active) continue;
@@ -393,7 +421,8 @@ export class CombatSystem {
         const isDead = enemy.takeDamage(damage);
 
         // Show melee damage number
-        this.damageNumbers?.spawn(enemy.x, enemy.y, damage, '#ff8844');
+        this.damageNumbers?.spawn(enemy.x, enemy.y, damage, CSS.doggo);
+        this.effects?.hit(enemy.x, enemy.y, COLOR.doggo);
 
         if (isDead) {
           this.onEnemyDeath(enemy);

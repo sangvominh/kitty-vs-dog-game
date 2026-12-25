@@ -91,8 +91,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   ...initialState,
 
   setHealth: (hp: number) => set({ health: Math.max(0, Math.min(hp, get().maxHealth)) }),
-  setKittyAmmo: (n: number) => set({ kittyAmmo: Math.max(0, Math.min(n, 10)) }),
-  setDoggoStamina: (n: number) => set({ doggoStamina: Math.max(0, Math.min(n, 8)) }),
+  setKittyAmmo: (n: number) => set({ kittyAmmo: Math.max(0, n) }),
+  setDoggoStamina: (n: number) => set({ doggoStamina: Math.max(0, n) }),
   setCoins: (n: number) => set({ coins: n }),
   setLevel: (n: number) => set({ level: n }),
   setNextLevelThreshold: (n: number) => set({ nextLevelThreshold: n }),

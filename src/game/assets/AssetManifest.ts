@@ -1,79 +1,62 @@
 /**
- * Asset manifest maps entity keys to primitive renderer configurations.
- * Phase 1: Geometric primitives (circles, squares, triangles).
- * Phase 2: Swap to sprite PNGs in public/assets/ with zero gameplay code changes.
+ * Asset manifest: the drawn size of every entity, plus the plain shape that
+ * stands in if its SVG in public/assets/ cannot be loaded.
+ * Physics bodies are sized in the entity classes and do not depend on these.
  */
 
 export interface AssetEntry {
+  /** Texture key, also the SVG file name in public/assets/ */
   key: string;
-  type: 'circle' | 'rectangle' | 'triangle' | 'line';
+  /** Fallback shape */
+  type: 'circle' | 'rectangle' | 'triangle';
+  /** Fallback color, also used to tint effects that belong to this entity */
   color: number;
+  /** Size on screen, in arena pixels */
   width: number;
   height: number;
 }
 
+/** Textures are drawn larger than their on-screen size so they stay sharp on dense displays. */
+export const TEXTURE_SCALE = 2;
+
 export const AssetManifest: Record<string, AssetEntry> = {
-  kitty: {
-    key: 'kitty',
-    type: 'circle',
-    color: 0xff69b4, // Pink
-    width: 32,
-    height: 32,
-  },
-  doggo: {
-    key: 'doggo',
-    type: 'rectangle',
-    color: 0x8b4513, // Brown
-    width: 32,
-    height: 32,
-  },
-  'enemy-bill': {
-    key: 'enemy-bill',
-    type: 'triangle',
-    color: 0xff4444, // Red
-    width: 28,
-    height: 28,
-  },
+  kitty: { key: 'kitty', type: 'circle', color: 0xffb3d1, width: 54, height: 54 },
+  doggo: { key: 'doggo', type: 'rectangle', color: 0xf2a65a, width: 54, height: 54 },
+  'enemy-bill': { key: 'enemy-bill', type: 'triangle', color: 0xff6b5e, width: 44, height: 44 },
   'enemy-deadline': {
     key: 'enemy-deadline',
     type: 'triangle',
-    color: 0xff8c00, // Orange
-    width: 24,
-    height: 24,
+    color: 0xffa01e,
+    width: 42,
+    height: 42,
   },
   'enemy-ex-lover': {
     key: 'enemy-ex-lover',
     type: 'rectangle',
-    color: 0x9932cc, // Purple
-    width: 48,
-    height: 48,
+    color: 0x9b5de5,
+    width: 84,
+    height: 84,
   },
-  coin: {
-    key: 'coin',
-    type: 'circle',
-    color: 0xffd700, // Yellow/Gold
-    width: 16,
-    height: 16,
-  },
+  coin: { key: 'coin', type: 'circle', color: 0xffd23f, width: 26, height: 26 },
   'projectile-ranged': {
     key: 'projectile-ranged',
     type: 'circle',
-    color: 0x00ffff, // Cyan
-    width: 8,
-    height: 8,
+    color: 0xff5c86,
+    width: 20,
+    height: 20,
   },
   'projectile-baggage': {
     key: 'projectile-baggage',
     type: 'rectangle',
-    color: 0x8b008b, // Dark magenta
-    width: 12,
-    height: 12,
+    color: 0x9b5de5,
+    width: 30,
+    height: 30,
   },
   'particle-heart': {
     key: 'particle-heart',
     type: 'circle',
-    color: 0xff69b4, // Pink
-    width: 8,
-    height: 8,
+    color: 0xff5c86,
+    width: 18,
+    height: 18,
   },
 };

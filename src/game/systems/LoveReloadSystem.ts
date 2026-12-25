@@ -3,6 +3,7 @@ import type { Player } from '../entities/Player';
 import type { Tether } from '../entities/Tether';
 import type { DamageNumberSystem } from './DamageNumberSystem';
 import { useGameStore } from '../state/gameStore';
+import { DEPTH } from '../visuals';
 
 /**
  * Proximity-based healing system:
@@ -48,14 +49,17 @@ export class LoveReloadSystem {
   private setupParticles(): void {
     if (!this.scene.textures.exists('particle-heart')) return;
     this.particles = this.scene.add.particles(0, 0, 'particle-heart', {
-      speed: { min: 20, max: 60 },
-      angle: { min: 240, max: 300 },
-      lifespan: 800,
-      scale: { start: 1.5, end: 0 },
+      x: { min: -22, max: 22 },
+      speed: { min: 40, max: 80 },
+      angle: { min: 250, max: 290 },
+      rotate: { min: -20, max: 20 },
+      lifespan: 1100,
+      scale: { start: 0.65, end: 0.25 },
       alpha: { start: 1, end: 0 },
       quantity: 0,
       emitting: false,
     });
+    this.particles.setDepth(DEPTH.effects);
   }
 
   update(time: number): void {
@@ -104,8 +108,8 @@ export class LoveReloadSystem {
     if (!this.particles) return;
     const midX = (this.kitty.x + this.doggo.x) / 2;
     const midY = (this.kitty.y + this.doggo.y) / 2;
-    this.particles.setPosition(midX, midY);
-    this.particles.explode(5);
+    this.particles.setPosition(midX, midY - 20);
+    this.particles.explode(4);
   }
 
   destroy(): void {

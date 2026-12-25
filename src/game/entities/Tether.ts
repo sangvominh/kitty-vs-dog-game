@@ -1,8 +1,14 @@
 import Phaser from 'phaser';
 import type { Player } from './Player';
 import { useGameStore } from '../state/gameStore';
+import { COLOR, DEPTH } from '../visuals';
 
 const Matter = (Phaser.Physics.Matter as any).Matter as any;
+
+interface Point {
+  x: number;
+  y: number;
+}
 
 export class Tether {
   public scene: Phaser.Scene;
@@ -29,6 +35,7 @@ export class Tether {
 
   // Rendering
   public graphics: Phaser.GameObjects.Graphics;
+  private heart: Phaser.GameObjects.Image;
 
   // Clothesline timing
   private clotheslineFlashTimer: number = 0;
@@ -42,7 +49,8 @@ export class Tether {
     // This allows players to freely get close (touch for healing)
     // while enforcing max distance and gentle pull when stretched
 
-    this.graphics = scene.add.graphics();
+    this.graphics = scene.add.graphics().setDepth(DEPTH.tether);
+    this.heart = scene.add.image(0, 0, 'particle-heart').setDepth(DEPTH.tether).setVisible(false);
   }
 
   get currentLength(): number {
@@ -114,7 +122,7 @@ export class Tether {
 
       // Kill outward velocity
       const velA = this.playerA.body.velocity;
-      const dotA = velA.x * (-nx) + velA.y * (-ny);
+      const dotA = velA.x * -nx + velA.y * -ny;
       if (dotA > 0) {
         Matter.Body.setVelocity(this.playerA.body, {
           x: velA.x + dotA * nx,
@@ -148,68 +156,101 @@ export class Tether {
   }
 
   /**
-   * Render the tether rope with color shift based on stretch
+   * Draw the red thread: it sags when slack, straightens and turns gold near its
+   * limit, blinks when almost worn out, and leaves two loose ends once it snaps.
    */
   render(): void {
     this.graphics.clear();
+    this.heart.setVisible(false);
 
-    // Don't render rope when broken
-    if (this.broken) return;
+    if (this.broken) {
+      this.drawLooseEnd(this.playerA, -1);
+      this.drawLooseEnd(this.playerB, 1);
+      return;
+    }
 
-    // Don't render when players touching (tether hidden)
+    // Hidden while the players hug
     if (this.playersTouching) return;
 
     const posA = this.playerA.body.position;
     const posB = this.playerB.body.position;
+    const now = this.scene.time.now;
+    const stretch = Math.min(this.currentLength / this.maxDistance, 1);
 
-    const dist = this.currentLength;
-    const stretchRatio = Math.min(dist / this.maxDistance, 1.0);
-
-    // Color shifts based on durability and stretch
-    const durabilityRatio = this.durability / this.maxDurability;
-    let color: number;
-    if (durabilityRatio < 0.3) {
-      // Low durability: flicker red
-      const flicker = Math.sin(Date.now() * 0.01) > 0 ? 0xff0000 : 0xff4444;
-      color = flicker;
-    } else if (stretchRatio < 0.5) {
-      color = 0xffffff; // slack: white
-    } else if (stretchRatio < 0.85) {
-      const t = (stretchRatio - 0.5) / 0.35;
-      const r = 255;
-      const g = Math.floor(255 - t * 255);
-      const b = 0;
-      color = (r << 16) | (g << 8) | b;
-    } else {
-      color = 0xff0000; // near-max: red
+    let color: number = COLOR.threadLight;
+    if (stretch > 0.85) {
+      const t = (stretch - 0.85) / 0.15;
+      const from = Phaser.Display.Color.ValueToColor(COLOR.threadLight);
+      const to = Phaser.Display.Color.ValueToColor(COLOR.coin);
+      const mix = Phaser.Display.Color.Interpolate.ColorWithColor(from, to, 100, t * 100);
+      color = Phaser.Display.Color.GetColor(mix.r, mix.g, mix.b);
     }
-
-    // Flash on clothesline hit
+    if (this.durability / this.maxDurability < 0.3 && Math.sin(now * 0.012) > 0) {
+      color = COLOR.thread;
+    }
     if (this.clotheslineFlashTimer > 0) {
       color = 0xffffff;
       this.clotheslineFlashTimer -= 16; // ~1 frame at 60fps
     }
 
-    const thickness = 2 + stretchRatio * 4; // 2px slack → 6px stretched
+    // Hits are tested against the straight line, so the sag stays small
+    const midX = (posA.x + posB.x) / 2;
+    const midY = (posA.y + posB.y) / 2;
+    const sag = (1 - stretch) * 22 + Math.sin(now * 0.003) * 2;
+    const thickness = 6 - stretch * 2;
 
-    // Catenary sag when slack
-    if (stretchRatio < 0.3 && dist > this.minActiveLength) {
-      const sag = (1 - stretchRatio / 0.3) * 30;
-      const controlX = (posA.x + posB.x) / 2;
-      const controlY = (posA.y + posB.y) / 2 + sag;
+    this.strokeRope(posA, { x: midX, y: midY + sag }, posB, thickness, color);
 
-      const curve = new Phaser.Curves.QuadraticBezier(
-        new Phaser.Math.Vector2(posA.x, posA.y),
-        new Phaser.Math.Vector2(controlX, controlY),
-        new Phaser.Math.Vector2(posB.x, posB.y),
+    const beat = 1 + Math.max(0, Math.sin(now * 0.006)) ** 4 * 0.25;
+    this.heart
+      .setVisible(true)
+      .setPosition(midX, midY + sag / 2)
+      .setDisplaySize(20 * beat, 20 * beat);
+  }
+
+  /** Ink outline, thread, then short light stitches that make it read as twisted yarn */
+  private strokeRope(
+    from: Point,
+    control: Point,
+    to: Point,
+    thickness: number,
+    color: number,
+  ): void {
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const segments = Math.max(6, Math.ceil(length / 12));
+    const points: Phaser.Math.Vector2[] = [];
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      points.push(
+        new Phaser.Math.Vector2(
+          Phaser.Math.Interpolation.QuadraticBezier(t, from.x, control.x, to.x),
+          Phaser.Math.Interpolation.QuadraticBezier(t, from.y, control.y, to.y),
+        ),
       );
-
-      this.graphics.lineStyle(thickness, color, 1.0);
-      curve.draw(this.graphics, 16);
-    } else {
-      this.graphics.lineStyle(thickness, color, 1.0);
-      this.graphics.lineBetween(posA.x, posA.y, posB.x, posB.y);
     }
+
+    this.graphics.lineStyle(thickness + 4, COLOR.ink, 1);
+    this.graphics.strokePoints(points);
+    this.graphics.lineStyle(thickness, color, 1);
+    this.graphics.strokePoints(points);
+    this.graphics.lineStyle(1.5, 0xffffff, 0.55);
+    for (let i = 0; i < segments; i++) {
+      const a = points[i];
+      const b = points[i + 1];
+      this.graphics.lineBetween(a.x, a.y - 1, (a.x + b.x) / 2, (a.y + b.y) / 2 + 1);
+    }
+  }
+
+  private drawLooseEnd(player: Player, side: number): void {
+    const { x, y } = player.body.position;
+    const sway = Math.sin(this.scene.time.now * 0.004 + side) * 6;
+    this.strokeRope(
+      { x, y: y + 10 },
+      { x: x + side * 34, y: y + 12 },
+      { x: x + side * 32 + sway, y: y + 44 },
+      4,
+      COLOR.threadLight,
+    );
   }
 
   triggerFlash(): void {
@@ -225,5 +266,6 @@ export class Tether {
 
   destroy(): void {
     this.graphics.destroy();
+    this.heart.destroy();
   }
 }
