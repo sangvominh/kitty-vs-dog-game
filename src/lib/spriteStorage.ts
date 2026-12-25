@@ -82,7 +82,7 @@ import type { LocalManifest } from '../game/state/spriteTypes';
  */
 export async function loadLocalManifest(): Promise<LocalManifest | null> {
   try {
-    const resp = await fetch('/local-data/manifest.json', { cache: 'no-cache' });
+    const resp = await fetch('local-data/manifest.json', { cache: 'no-cache' });
     if (!resp.ok) return null;
     const data: LocalManifest = await resp.json();
     if (!data.version || !data.entities) return null;
@@ -98,7 +98,7 @@ export async function loadLocalManifest(): Promise<LocalManifest | null> {
  */
 export async function loadLocalImageBlob(relativePath: string): Promise<Blob | null> {
   try {
-    const resp = await fetch(`/local-data/${relativePath}`, { cache: 'no-cache' });
+    const resp = await fetch(`local-data/${relativePath}`, { cache: 'no-cache' });
     if (!resp.ok) return null;
     return await resp.blob();
   } catch {

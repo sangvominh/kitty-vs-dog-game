@@ -95,7 +95,7 @@ function Stick({ player }: { player: PlayerId }) {
           className="absolute inset-0 m-auto flex size-16 items-center justify-center rounded-full border-3 border-ink"
           style={{ backgroundColor: color }}
         >
-          <img src={`/assets/${player}.svg`} alt="" draggable={false} className="size-11" />
+          <img src={`assets/${player}.svg`} alt="" draggable={false} className="size-11" />
         </div>
       </div>
     </div>

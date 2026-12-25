@@ -92,8 +92,8 @@ export function PauseOverlay() {
             </div>
 
             <dl className="well mt-5 hidden justify-around gap-2 p-3 text-sm font-semibold pointer-fine:flex short:hidden!">
-              <Controls name="Kitty" sprite="/assets/kitty.svg" keys={['W', 'A', 'S', 'D']} />
-              <Controls name="Doggo" sprite="/assets/doggo.svg" keys={['↑', '←', '↓', '→']} />
+              <Controls name="Kitty" sprite="assets/kitty.svg" keys={['W', 'A', 'S', 'D']} />
+              <Controls name="Doggo" sprite="assets/doggo.svg" keys={['↑', '←', '↓', '→']} />
             </dl>
           </>
         )}

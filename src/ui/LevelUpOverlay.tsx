@@ -1,8 +1,8 @@
 import { useGameStore, type PlayerId, type UpgradeType } from '../game/state/gameStore';
 
 const PLAYERS: Record<PlayerId, { name: string; sprite: string; ammo: string }> = {
-  kitty: { name: 'Kitty', sprite: '/assets/kitty.svg', ammo: 'đạn' },
-  doggo: { name: 'Doggo', sprite: '/assets/doggo.svg', ammo: 'thể lực' },
+  kitty: { name: 'Kitty', sprite: 'assets/kitty.svg', ammo: 'đạn' },
+  doggo: { name: 'Doggo', sprite: 'assets/doggo.svg', ammo: 'thể lực' },
 };
 
 type PlayerInfo = (typeof PLAYERS)[PlayerId];
