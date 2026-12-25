@@ -1,5 +1,10 @@
 import Phaser from 'phaser';
 import type { Player } from '../entities/Player';
+import { touchSticks } from '../touchInput';
+
+// Phaser's types leave out the Matter library it bundles
+const { Body } = (Phaser.Physics.Matter as unknown as { Matter: { Body: typeof MatterJS.Body } })
+  .Matter;
 
 export class InputSystem {
   private scene: Phaser.Scene;
@@ -54,21 +59,19 @@ export class InputSystem {
     down: Phaser.Input.Keyboard.Key,
     right: Phaser.Input.Keyboard.Key,
   ): void {
-    let vx = 0;
-    let vy = 0;
+    // A gentle push on the thumbstick walks slower than a full one
+    const stick = touchSticks[player.id];
+    let vx = stick.x;
+    let vy = stick.y;
 
     if (up.isDown) vy -= 1;
     if (down.isDown) vy += 1;
     if (left.isDown) vx -= 1;
     if (right.isDown) vx += 1;
 
-    // Normalize diagonal movement
-    const length = Math.sqrt(vx * vx + vy * vy);
-    if (length > 0) {
-      vx = (vx / length) * player.getEffectiveSpeed();
-      vy = (vy / length) * player.getEffectiveSpeed();
-    }
+    // Diagonals, or stick and keys together, must not exceed full speed
+    const speed = player.getEffectiveSpeed() / Math.max(1, Math.hypot(vx, vy));
 
-    ((Phaser.Physics.Matter as any).Matter as any).Body.setVelocity(player.body, { x: vx, y: vy });
+    Body.setVelocity(player.body, { x: vx * speed, y: vy * speed });
   }
 }

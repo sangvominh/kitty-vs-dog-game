@@ -5,6 +5,7 @@ import { loadImageBlob, loadLocalManifest, loadLocalImageBlob } from '../../lib/
 import type { SpriteConfig } from '../state/spriteTypes';
 import { ENTITY_IDS, textureKeyFor, ACTION_STATES, type EntityId } from '../state/spriteTypes';
 import { useBackgroundStore } from '../state/backgroundStore';
+import { showWholeArena } from '../systems/ArenaCamera';
 import { useSettingsStore } from '../../lib/settingsStore';
 
 /**
@@ -121,6 +122,8 @@ export class BootScene extends Phaser.Scene {
   }
 
   async create(): Promise<void> {
+    showWholeArena(this);
+
     // Generate primitive graphic textures from AssetManifest
     for (const entry of Object.values(AssetManifest)) {
       this.generateTexture(entry);

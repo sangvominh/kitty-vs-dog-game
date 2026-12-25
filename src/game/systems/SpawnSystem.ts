@@ -170,7 +170,6 @@ export class SpawnSystem {
         const waveNumber = useGameStore.getState().waveNumber;
         this.spriteProgression.updateEnemyTexture(enemy, waveNumber);
       }
-      console.log(`[SpawnSystem] Spawned ${type} at (${Math.round(pos.x)}, ${Math.round(pos.y)})`);
     }
 
     return enemy;

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { showWholeArena } from '../systems/ArenaCamera';
 
 export class GameOverScene extends Phaser.Scene {
   constructor() {
@@ -6,6 +7,8 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   create(): void {
+    showWholeArena(this);
+
     // Stop all physics
     this.matter.world.pause();
   }
