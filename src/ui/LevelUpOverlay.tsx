@@ -59,7 +59,7 @@ export function LevelUpOverlay() {
     <div role="dialog" aria-modal="true" aria-labelledby="level-up-title" className="overlay">
       <div className="w-full max-w-6xl animate-pop-in">
         <div className="mb-4 flex items-center justify-center gap-3 text-on-stage lg:mb-8">
-          <img src="/assets/kitty.svg" alt="" className="size-16 short:size-12 lg:size-24" />
+          <img src="assets/kitty.svg" alt="" className="size-16 short:size-12 lg:size-24" />
           <div>
             {/* The store still holds the old level until an upgrade is applied */}
             <h2
@@ -70,7 +70,7 @@ export function LevelUpOverlay() {
             </h2>
             <p className="mt-1 font-semibold lg:text-xl">Chọn một nâng cấp cho cả hai</p>
           </div>
-          <img src="/assets/doggo.svg" alt="" className="size-16 short:size-12 lg:size-24" />
+          <img src="assets/doggo.svg" alt="" className="size-16 short:size-12 lg:size-24" />
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-5 sm:gap-2 lg:gap-4">
