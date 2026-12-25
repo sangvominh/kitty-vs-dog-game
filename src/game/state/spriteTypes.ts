@@ -1,7 +1,8 @@
 /**
  * Type definitions for the action-based custom sprite system.
- * Entities: kitty, doggo (players), boss (multiple levels).
- * Each level has 6 action states: idle, run, jump, attack, hurt, death.
+ * Every entity has an ordered list of levels, each with one image per action.
+ * Players move to the next level when they level up, enemies as the waves advance, and each
+ * new boss uses the next one. Past the end of the list, the last level stays in use.
  */
 
 // ── Action States ──
@@ -29,23 +30,31 @@ export const ACTION_ICONS: Record<ActionState, string> = {
 
 // ── Entity IDs (customizable entities only) ──
 
-export type EntityId = 'kitty' | 'doggo' | 'boss';
+export type EntityId = 'kitty' | 'doggo' | 'bill' | 'deadline' | 'boss';
 
-export const ENTITY_IDS: EntityId[] = ['kitty', 'doggo', 'boss'];
+export const ENTITY_IDS: EntityId[] = ['kitty', 'doggo', 'bill', 'deadline', 'boss'];
+
+/** The actions each entity can show in the game */
+export const ENTITY_ACTIONS: Record<EntityId, ActionState[]> = {
+  kitty: ['idle', 'run', 'attack', 'hurt', 'death'],
+  doggo: ['idle', 'run', 'attack', 'hurt', 'death'],
+  bill: ['idle'],
+  deadline: ['idle'],
+  boss: ['idle', 'run', 'attack', 'hurt'],
+};
+
+/** Waves that Bill and Deadline spend on each level of their list */
+export const WAVES_PER_ENEMY_LEVEL = 2;
 
 // ── Display Size Configuration ──
 
-export interface DisplaySizeConfig {
-  defaultWidth: number;
-  defaultHeight: number;
-  customWidth: number;
-  customHeight: number;
-}
-
-export const DEFAULT_DISPLAY_SIZES: Record<EntityId, DisplaySizeConfig> = {
-  kitty: { defaultWidth: 32, defaultHeight: 32, customWidth: 48, customHeight: 48 },
-  doggo: { defaultWidth: 32, defaultHeight: 32, customWidth: 48, customHeight: 48 },
-  boss: { defaultWidth: 48, defaultHeight: 48, customWidth: 64, customHeight: 64 },
+/** Box an uploaded image is fitted into, in arena pixels: a little larger than the default art */
+export const CUSTOM_SPRITE_SIZE: Record<EntityId, number> = {
+  kitty: 60,
+  doggo: 60,
+  bill: 48,
+  deadline: 46,
+  boss: 92,
 };
 
 // ── Action Image (one image per action slot) ──
@@ -58,7 +67,6 @@ export interface ActionImage {
   width: number;
   height: number;
   blobKey: string;
-  textureKey: string;
   createdAt: number;
 }
 
@@ -73,8 +81,6 @@ export interface SpriteLevel {
 export interface SpriteSlot {
   entityId: EntityId;
   levels: SpriteLevel[];
-  displayWidth: number;
-  displayHeight: number;
 }
 
 // ── Sprite Config (root persisted object) ──
@@ -146,13 +152,7 @@ export function createEmptyLevel(): SpriteLevel {
 }
 
 function createEmptySlot(entityId: EntityId): SpriteSlot {
-  const sizes = DEFAULT_DISPLAY_SIZES[entityId];
-  return {
-    entityId,
-    levels: [createEmptyLevel()],
-    displayWidth: sizes.customWidth,
-    displayHeight: sizes.customHeight,
-  };
+  return { entityId, levels: [createEmptyLevel()] };
 }
 
 export function createEmptySpriteConfig(): SpriteConfig {
@@ -161,6 +161,8 @@ export function createEmptySpriteConfig(): SpriteConfig {
     slots: {
       kitty: createEmptySlot('kitty'),
       doggo: createEmptySlot('doggo'),
+      bill: createEmptySlot('bill'),
+      deadline: createEmptySlot('deadline'),
       boss: createEmptySlot('boss'),
     },
     lastModified: Date.now(),

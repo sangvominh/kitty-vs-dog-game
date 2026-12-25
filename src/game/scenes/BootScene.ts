@@ -11,11 +11,30 @@ import { useBackgroundStore } from '../state/backgroundStore';
 import { showWholeArena } from '../systems/ArenaCamera';
 import { useSettingsStore } from '../../lib/settingsStore';
 
+/** Uploaded characters are small on screen; storing them larger only costs phones memory */
+const MAX_SPRITE_PIXELS = 256;
+
+/** Shrink an image so that neither side is longer than maxSize. */
+function shrink(img: HTMLImageElement, maxSize: number): HTMLCanvasElement {
+  const scale = Math.min(1, maxSize / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 /**
- * Load an image blob as a Phaser texture at runtime.
- * Creates a temporary Object URL → HTMLImageElement → textures.addImage.
+ * Load an image blob as a Phaser texture at runtime, no larger than maxSize on either side.
  */
-export function loadBlobAsTexture(scene: Phaser.Scene, key: string, blob: Blob): Promise<string> {
+export function loadBlobAsTexture(
+  scene: Phaser.Scene,
+  key: string,
+  blob: Blob,
+  maxSize: number,
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(blob);
     const img = new Image();
@@ -29,7 +48,7 @@ export function loadBlobAsTexture(scene: Phaser.Scene, key: string, blob: Blob):
       if (scene.textures.exists(key)) {
         scene.textures.remove(key);
       }
-      scene.textures.addImage(key, img);
+      scene.textures.addCanvas(key, shrink(img, maxSize));
       URL.revokeObjectURL(url);
       resolve(key);
     };
@@ -43,9 +62,11 @@ export function loadBlobAsTexture(scene: Phaser.Scene, key: string, blob: Blob):
 
 /**
  * Restore all custom textures from IndexedDB (cache mode).
+ * Returns how many images could not be loaded.
  */
-async function restoreCacheTextures(scene: Phaser.Scene, config: SpriteConfig): Promise<void> {
+async function restoreCacheTextures(scene: Phaser.Scene, config: SpriteConfig): Promise<number> {
   const loadPromises: Promise<void>[] = [];
+  let missing = 0;
 
   for (const entityId of ENTITY_IDS) {
     const slot = config.slots[entityId as EntityId];
@@ -56,17 +77,20 @@ async function restoreCacheTextures(scene: Phaser.Scene, config: SpriteConfig): 
       for (const action of ACTION_STATES) {
         const image = level.actions[action];
         if (!image) continue;
+        const tKey = textureKeyFor(entityId, li, action);
 
         const promise = (async () => {
           try {
             const blob = await loadImageBlob(image.id);
             if (!blob) {
+              missing++;
               console.warn(`[BootScene] Missing blob for ${image.id}`);
               return;
             }
-            await loadBlobAsTexture(scene, image.textureKey, blob);
+            await loadBlobAsTexture(scene, tKey, blob, MAX_SPRITE_PIXELS);
           } catch (err) {
-            console.warn(`[BootScene] Failed to restore texture ${image.textureKey}:`, err);
+            missing++;
+            console.warn(`[BootScene] Failed to restore texture ${tKey}:`, err);
           }
         })();
         loadPromises.push(promise);
@@ -75,19 +99,21 @@ async function restoreCacheTextures(scene: Phaser.Scene, config: SpriteConfig): 
   }
 
   await Promise.all(loadPromises);
+  return missing;
 }
 
 /**
  * Load textures from local-data/ folder using manifest.json (local mode).
  */
-async function restoreLocalTextures(scene: Phaser.Scene): Promise<void> {
+async function restoreLocalTextures(scene: Phaser.Scene): Promise<number> {
   const manifest = await loadLocalManifest();
   if (!manifest) {
     console.warn('[BootScene] No local manifest found at /local-data/manifest.json');
-    return;
+    return 0;
   }
 
   const loadPromises: Promise<void>[] = [];
+  let missing = 0;
 
   for (const entityId of ENTITY_IDS) {
     const entityManifest = manifest.entities[entityId];
@@ -104,11 +130,13 @@ async function restoreLocalTextures(scene: Phaser.Scene): Promise<void> {
           try {
             const blob = await loadLocalImageBlob(relativePath);
             if (!blob) {
+              missing++;
               console.warn(`[BootScene] Missing local file: ${relativePath}`);
               return;
             }
-            await loadBlobAsTexture(scene, tKey, blob);
+            await loadBlobAsTexture(scene, tKey, blob, MAX_SPRITE_PIXELS);
           } catch (err) {
+            missing++;
             console.warn(`[BootScene] Failed to load local texture ${relativePath}:`, err);
           }
         })();
@@ -118,6 +146,7 @@ async function restoreLocalTextures(scene: Phaser.Scene): Promise<void> {
   }
 
   await Promise.all(loadPromises);
+  return missing;
 }
 
 /** Canvas text only picks up a web font that has already loaded, so wait briefly for it. */
@@ -164,14 +193,16 @@ export class BootScene extends Phaser.Scene {
       await useSettingsStore.getState().loadFromStorage();
       const dataSource = useSettingsStore.getState().dataSource;
 
+      let missing: number;
       if (dataSource === 'local') {
-        await restoreLocalTextures(this);
+        missing = await restoreLocalTextures(this);
         console.log('[BootScene] Custom textures loaded from local-data/');
       } else {
         // Read again: loadConfig() replaced the config held by the snapshot above
-        await restoreCacheTextures(this, useSpriteStore.getState().config);
+        missing = await restoreCacheTextures(this, useSpriteStore.getState().config);
         console.log('[BootScene] Custom textures restored from IndexedDB');
       }
+      useSpriteStore.setState({ missingImages: missing });
     } catch (err) {
       console.warn('[BootScene] Failed to restore custom textures:', err);
     }

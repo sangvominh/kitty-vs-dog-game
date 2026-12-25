@@ -93,9 +93,7 @@ export function LevelUpOverlay() {
                   {u.label}
                 </span>
                 <span className="text-sm font-bold text-thread lg:text-base">{u.value}</span>
-                <span className="mt-0.5 text-xs text-ink/80 lg:text-sm">
-                  {u.description}
-                </span>
+                <span className="mt-0.5 text-xs text-ink/80 lg:text-sm">{u.description}</span>
               </span>
               <kbd className="keycap absolute right-2 top-2 hidden pointer-fine:inline-flex lg:right-3 lg:top-3">
                 {i + 1}

@@ -85,7 +85,7 @@ export class BackgroundRenderer {
       const blob = await store.getCustomBlob();
       if (!blob || !isSceneAlive(this.scene)) return false;
       try {
-        await loadBlobAsTexture(this.scene, texKey, blob);
+        await loadBlobAsTexture(this.scene, texKey, blob, GAME_WIDTH * PAINT_SCALE);
       } catch (err) {
         console.warn('[BackgroundRenderer] Failed to load custom bg:', err);
         return false;

@@ -12,19 +12,18 @@ import { LoveReloadSystem } from '../systems/LoveReloadSystem';
 import { WaveSystem } from '../systems/WaveSystem';
 import { LevelUpSystem } from '../systems/LevelUpSystem';
 import { DamageNumberSystem } from '../systems/DamageNumberSystem';
-import { SpriteProgressionSystem, applyCustomSpriteSize } from '../systems/SpriteProgressionSystem';
+import { SpriteProgressionSystem } from '../systems/SpriteProgressionSystem';
 import { LevelUpVFXSystem } from '../systems/LevelUpVFXSystem';
 import { BackgroundRenderer } from '../systems/BackgroundRenderer';
 import { EffectsSystem } from '../systems/EffectsSystem';
 import { useGameStore } from '../state/gameStore';
-import { textureKeyFor } from '../state/spriteTypes';
 import { useSettingsStore } from '../../lib/settingsStore';
 import { coinsToFinishLevel, getDifficulty } from '../state/difficultyConfig';
 
 /** Length of one simulation step, in ms */
 const STEP = 1000 / 60;
 /** On a very slow device the match slows down rather than taking more than this many steps a frame */
-const MAX_STEPS_PER_FRAME = 6;
+const MAX_STEPS_PER_FRAME = 10;
 
 export class GameScene extends Phaser.Scene {
   public kitty!: Player;
@@ -90,9 +89,6 @@ export class GameScene extends Phaser.Scene {
     // Create tether between players
     this.tether = new Tether(this, this.kitty, this.doggo);
 
-    // Apply custom sprites from spriteStore if available
-    this.applyCustomCharacterSprites();
-
     new ArenaCamera(this, this.kitty, this.doggo);
 
     // Create input system
@@ -122,7 +118,7 @@ export class GameScene extends Phaser.Scene {
     this.waveSystem = new WaveSystem(this, this.spawnSystem, this.tether, difficultyId);
 
     // Create sprite progression system
-    this.spriteProgression = new SpriteProgressionSystem(this, this.kitty, this.doggo);
+    this.spriteProgression = new SpriteProgressionSystem(this.kitty, this.doggo);
 
     // Create VFX system
     this.vfxSystem = new LevelUpVFXSystem(this);
@@ -238,26 +234,13 @@ export class GameScene extends Phaser.Scene {
     store.setGameState('game-over');
     this.scene.start('GameOverScene', {
       fallen: [this.kitty, this.doggo].map(({ id, x, y }) => ({ id, x, y })),
+      level: store.level,
     });
   }
 
   private pauseMatch(): void {
     const store = useGameStore.getState();
     if (store.gameState === 'playing') store.setGameState('paused');
-  }
-
-  /**
-   * Apply custom character sprites from spriteStore if available.
-   * Uses idle action from level 0 as the initial texture.
-   */
-  private applyCustomCharacterSprites(): void {
-    for (const player of [this.kitty, this.doggo]) {
-      const textureKey = textureKeyFor(player.id, 0, 'idle');
-      if (this.textures.exists(textureKey)) {
-        player.sprite.setTexture(textureKey);
-        applyCustomSpriteSize(player.sprite, player.id);
-      }
-    }
   }
 
   private createBoundaries(): void {

@@ -102,9 +102,8 @@ export class WaveSystem {
     const store = useGameStore.getState();
     store.setWaveNumber(this.waveNumber);
 
-    // Notify sprite progression system
-    if (this.spriteProgression) {
-      this.spriteProgression.onWaveAdvance(this.waveNumber);
+    for (const enemy of this.spawnSystem.getActiveEnemies()) {
+      this.spriteProgression?.updateEnemyTexture(enemy, this.waveNumber);
     }
 
     this.applyWaveConfig();
