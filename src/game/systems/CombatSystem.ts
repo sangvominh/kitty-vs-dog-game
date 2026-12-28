@@ -13,8 +13,7 @@ import { playSound } from '../audio/gameAudio';
 import { AssetManifest } from '../assets/AssetManifest';
 import { COLOR, CSS } from '../visuals';
 import { useGameStore } from '../state/gameStore';
-import { useSettingsStore } from '../../lib/settingsStore';
-import { getDifficulty } from '../state/difficultyConfig';
+import { getMatchRules } from '../state/matchRules';
 import { Body } from '../matter';
 import { matchClock } from '../matchClock';
 
@@ -222,8 +221,8 @@ export class CombatSystem {
 
   onEnemyDeath(enemy: Enemy): void {
     // Apply difficulty coin multiplier
-    const diffConfig = getDifficulty(useSettingsStore.getState().difficultyId);
-    const coinValue = Math.max(1, Math.round(enemy.coinDropValue * diffConfig.coinDropMultiplier));
+    const { coinDropMultiplier } = getMatchRules();
+    const coinValue = Math.max(1, Math.round(enemy.coinDropValue * coinDropMultiplier));
 
     // Spawn coin at enemy position
     this.spawnCoin(enemy.x, enemy.y, coinValue);

@@ -18,6 +18,10 @@ import {
   type ActionState,
 } from '../state/spriteTypes';
 import { fitSprite } from '../visuals';
+import { useGiftStore } from '../../gift/giftStore';
+
+/** Larger than other uploads: the photo fills only part of the character and must stay readable */
+const GIFT_FACE_SIZE = 78;
 
 const DEFAULT_ART: Record<EntityId, string> = {
   kitty: 'kitty',
@@ -67,7 +71,8 @@ export function applyCharacterTexture(
 
   sprite.setTexture(key);
   if (customKey) {
-    fitSprite(sprite, CUSTOM_SPRITE_SIZE[entityId], CUSTOM_SPRITE_SIZE[entityId]);
+    const size = useGiftStore.getState().active ? GIFT_FACE_SIZE : CUSTOM_SPRITE_SIZE[entityId];
+    fitSprite(sprite, size, size);
   } else {
     fitSprite(sprite, AssetManifest[key].width, AssetManifest[key].height);
   }

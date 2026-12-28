@@ -18,8 +18,9 @@ import { BackgroundRenderer } from '../systems/BackgroundRenderer';
 import { EffectsSystem } from '../systems/EffectsSystem';
 import { playSound } from '../audio/gameAudio';
 import { useGameStore } from '../state/gameStore';
-import { useSettingsStore } from '../../lib/settingsStore';
-import { coinsToFinishLevel, getDifficulty } from '../state/difficultyConfig';
+import { useGiftStore } from '../../gift/giftStore';
+import { coinsToFinishLevel } from '../state/difficultyConfig';
+import { getMatchRules } from '../state/matchRules';
 
 /** Length of one simulation step, in ms */
 const STEP = 1000 / 60;
@@ -54,14 +55,10 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     matchClock.now = 0;
 
-    // Reset store on fresh game
-    useGameStore.getState().reset();
-
     // Apply difficulty to player health and initial XP threshold
-    const difficultyId = useSettingsStore.getState().difficultyId;
-    const difficulty = getDifficulty(difficultyId);
-    useGameStore.getState().setMaxHealth(difficulty.playerMaxHealth);
-    useGameStore.getState().setNextLevelThreshold(coinsToFinishLevel(1, difficulty));
+    const rules = getMatchRules();
+    useGameStore.getState().setMaxHealth(rules.playerMaxHealth);
+    useGameStore.getState().setNextLevelThreshold(coinsToFinishLevel(1, rules));
 
     // Draw background scenery (must be first so everything renders on top)
     const bgRenderer = new BackgroundRenderer(this);
@@ -115,8 +112,8 @@ export class GameScene extends Phaser.Scene {
     // Connect love reload to combat for damage reduction
     this.combatSystem.setLoveReloadSystem(this.loveReloadSystem);
 
-    // Create wave system (with difficulty)
-    this.waveSystem = new WaveSystem(this, this.spawnSystem, this.tether, difficultyId);
+    // Create wave system (follows the match rules)
+    this.waveSystem = new WaveSystem(this, this.spawnSystem, this.tether);
 
     // Create sprite progression system
     this.spriteProgression = new SpriteProgressionSystem(this.kitty, this.doggo);
@@ -233,6 +230,7 @@ export class GameScene extends Phaser.Scene {
   private endMatch(): void {
     const store = useGameStore.getState();
     store.setElapsedTime(matchClock.now);
+    if (useGiftStore.getState().active) useGiftStore.getState().recordLoss();
     store.setGameState('game-over');
     playSound('gameOver');
     this.scene.start('GameOverScene', {

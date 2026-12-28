@@ -4,12 +4,18 @@ import { LevelUpOverlay } from './ui/LevelUpOverlay';
 import { GameOverOverlay } from './ui/GameOverOverlay';
 import { PauseOverlay } from './ui/PauseOverlay';
 import { CustomizeOverlay } from './ui/CustomizeOverlay';
+import { GiftLetterOverlay, GiftLostOverlay, GiftNoteOverlay } from './ui/GiftOverlays';
+import { GiftMaker } from './ui/GiftMaker';
+import { GiftOpening } from './ui/GiftOpening';
 import { DifficultySelect } from './ui/DifficultySelect';
 import { useGameStore } from './game/state/gameStore';
 import { useSpriteStore } from './game/state/spriteStore';
 import { useSettingsStore } from './lib/settingsStore';
 import { useBackgroundStore } from './game/state/backgroundStore';
-import { useEffect } from 'react';
+import { receiverOf } from './gift/giftCode';
+import { opensGift } from './gift/giftLink';
+import { useGiftStore } from './gift/giftStore';
+import { useEffect, useState } from 'react';
 
 function App() {
   const gameState = useGameStore((s) => s.gameState);
@@ -52,6 +58,48 @@ function App() {
     }
   }, [bgLoaded, loadBgSettings]);
 
+  const isGift = useGiftStore((s) => s.active !== null);
+
+  /** Counts gift links opened in this tab; a new one starts the opening screen afresh */
+  const [linksOpened, setLinksOpened] = useState(0);
+
+  // A gift link opened while the game is already open in this tab
+  useEffect(() => {
+    const onHashChange = () => {
+      if (!opensGift(location.hash)) return;
+      useGiftStore.getState().close();
+      setLinksOpened((n) => n + 1);
+      setScreen('gift-opening');
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [setScreen]);
+
+  const play = () => {
+    restart();
+    setScreen('playing');
+  };
+
+  /** Forget the open gift, so the same link can be opened again later */
+  const leaveGift = (next: 'main-menu' | 'gift-maker') => {
+    history.replaceState(null, '', location.pathname + location.search);
+    useGiftStore.getState().close();
+    setScreen(next);
+  };
+
+  /** Start a gift in the other direction, unless one is already being written on this device */
+  const replyToGift = async () => {
+    const gift = useGiftStore.getState();
+    const received = gift.active;
+    await gift.loadDraft();
+    const { draft } = useGiftStore.getState();
+    if (received && !draft.letter && !draft.notes.some(Boolean)) {
+      const { names, faces } = received;
+      gift.editDraft({ names, faces, from: receiverOf(received) });
+    }
+    leaveGift('gift-maker');
+  };
+
   const closeCustomize = () => {
     setShowCustomize(false);
     if (screen === 'customizing') setScreen('main-menu');
@@ -66,17 +114,36 @@ function App() {
 
           {gameState === 'paused' && <PauseOverlay />}
           {gameState === 'level-up' && <LevelUpOverlay />}
-          {gameState === 'game-over' && <GameOverOverlay />}
+          {gameState === 'game-over' && (isGift ? <GiftLostOverlay /> : <GameOverOverlay />)}
+          {gameState === 'gift-note' && <GiftNoteOverlay />}
+          {gameState === 'gift-letter' && <GiftLetterOverlay onReply={replyToGift} />}
         </>
       )}
 
       {screen === 'main-menu' && (
         <DifficultySelect
-          onPlay={() => {
-            restart();
-            setScreen('playing');
-          }}
+          onPlay={play}
           onCustomize={() => setScreen('customizing')}
+          onMakeGift={() => setScreen('gift-maker')}
+        />
+      )}
+
+      {screen === 'gift-maker' && (
+        <GiftMaker
+          onPreview={() => {
+            useGiftStore.getState().preview();
+            play();
+          }}
+          onClose={() => setScreen('main-menu')}
+        />
+      )}
+
+      {screen === 'gift-opening' && (
+        <GiftOpening
+          key={linksOpened}
+          onPlay={play}
+          onReply={replyToGift}
+          onClose={() => leaveGift('main-menu')}
         />
       )}
 

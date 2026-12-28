@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { useGameStore, type UpgradeType } from '../game/state/gameStore';
+import { useAcceptsTaps } from './useAcceptsTaps';
 
 // Order matches the 1-5 keys, and values match applyUpgrade(), both in LevelUpSystem.
 const UPGRADES: {
@@ -52,18 +52,10 @@ const UPGRADES: {
   },
 ];
 
-/** The cards open under the players' thumbs, so taps this soon after are meant for the sticks */
-const IGNORE_TAPS_MS = 600;
-
 export function LevelUpOverlay() {
   const setSelectedUpgrade = useGameStore((s) => s.setSelectedUpgrade);
   const level = useGameStore((s) => s.level);
-  const [acceptsTaps, setAcceptsTaps] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setAcceptsTaps(true), IGNORE_TAPS_MS);
-    return () => clearTimeout(timer);
-  }, []);
+  const acceptsTaps = useAcceptsTaps();
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="level-up-title" className="overlay">

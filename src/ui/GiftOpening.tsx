@@ -1,0 +1,176 @@
+import { useEffect, useRef, useState } from 'react';
+import { faceUrl, NOTE_COUNT, receiverOf } from '../gift/giftCode';
+import { asksForFile } from '../gift/giftLink';
+import { useGiftStore } from '../gift/giftStore';
+import { GiftLetter } from './GiftLetter';
+import { Icon } from './Icon';
+import { MenuScene } from './MenuScene';
+import { Couple } from './PlayerCard';
+
+interface GiftOpeningProps {
+  onPlay: () => void;
+  onReply: () => void;
+  onClose: () => void;
+}
+
+/** What the receiver sees first: who the gift is from, how to play, and one button to open it. */
+export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
+  const gift = useGiftStore((s) => s.active);
+  const { stage, finished } = useGiftStore((s) => s.progress);
+  const open = useGiftStore((s) => s.open);
+  const replay = useGiftStore((s) => s.replay);
+  const [problem, setProblem] = useState<'none' | 'damaged-link' | 'damaged-file' | 'needs-file'>(
+    () => (asksForFile(location.hash) ? 'needs-file' : 'none'),
+  );
+  const [readingLetter, setReadingLetter] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (useGiftStore.getState().active || asksForFile(location.hash)) return;
+    open(location.hash).catch((err) => {
+      console.warn('[GiftOpening] Could not open the gift:', err);
+      setProblem('damaged-link');
+    });
+  }, [open]);
+
+  const openFile = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      await open(await file.text());
+    } catch {
+      setProblem('damaged-file');
+    }
+  };
+
+  let content;
+  if (gift && readingLetter) {
+    content = (
+      <GiftLetter gift={gift}>
+        <button type="button" className="btn w-full" onClick={() => setReadingLetter(false)}>
+          Xong
+        </button>
+      </GiftLetter>
+    );
+  } else if (gift) {
+    const sender = gift.names[gift.from];
+    content = (
+      <>
+        <h1 className="text-center font-display text-3xl leading-tight font-extrabold wrap-anywhere sm:text-5xl short:text-2xl">
+          {sender} gửi {gift.names[receiverOf(gift)]} một món quà
+        </h1>
+        <Couple
+          names={gift.names}
+          photos={{ kitty: faceUrl(gift, 'kitty'), doggo: faceUrl(gift, 'doggo') }}
+        />
+        <div className="panel w-full max-w-md p-5 text-center short:max-w-2xl short:p-3">
+          {finished ? (
+            <>
+              <p className="mb-4 font-semibold short:mb-2">Hai bạn đã mở món quà này rồi.</p>
+              <div className="grid gap-3 short:grid-cols-3">
+                <button
+                  type="button"
+                  className="btn btn-primary px-3"
+                  onClick={() => setReadingLetter(true)}
+                >
+                  <Icon name="mail" />
+                  Đọc lại thư
+                </button>
+                <button
+                  type="button"
+                  className="btn px-3"
+                  onClick={() => {
+                    replay();
+                    onPlay();
+                  }}
+                >
+                  <Icon name="replay" />
+                  Chơi lại
+                </button>
+                <button type="button" className="btn px-3" onClick={onReply}>
+                  <Icon name="card_giftcard" />
+                  Tạo quà đáp lại
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mb-4 short:mb-2">
+                Món quà này phải hai người cùng mở, trên cùng một máy. Qua {NOTE_COUNT} chặng, rồi
+                hạ Người Yêu Cũ để đọc thư.
+              </p>
+              <button
+                type="button"
+                autoFocus
+                className="btn btn-primary w-full py-3 text-2xl short:py-1 short:text-xl"
+                onClick={onPlay}
+              >
+                <Icon name="card_giftcard" className="text-2xl" />
+                {stage > 1 ? `Chơi tiếp chặng ${stage}` : 'Mở quà'}
+              </button>
+            </>
+          )}
+        </div>
+      </>
+    );
+  } else if (problem === 'none') {
+    content = (
+      <p role="status" className="font-display text-2xl font-bold">
+        Đang mở quà…
+      </p>
+    );
+  } else {
+    const needsFile = problem === 'needs-file';
+    content = (
+      <div className="panel w-full max-w-md p-6 text-center">
+        <h1 className="font-display text-2xl leading-tight font-bold">
+          {needsFile ? 'Chọn tệp quà' : 'Món quà này chưa mở được'}
+        </h1>
+        <p role={needsFile ? undefined : 'alert'} className="mt-2 mb-5">
+          {problem === 'needs-file' &&
+            'Chọn tệp qua-day-to-hong.txt mà người ấy gửi cho bạn. Bạn cần lưu tệp về máy trước.'}
+          {problem === 'damaged-link' &&
+            'Link bị thiếu một đoạn, thường là do app nhắn tin cắt bớt. Bạn nhờ người gửi bấm "Gửi bằng tệp", rồi chọn tệp đó ở đây.'}
+          {problem === 'damaged-file' &&
+            'Tệp này không chứa món quà nào, hoặc đã bị hỏng. Bạn chọn lại, hoặc nhờ người gửi gửi lại tệp.'}
+        </p>
+        <button
+          type="button"
+          className="btn btn-primary w-full"
+          onClick={() => fileInput.current?.click()}
+        >
+          <Icon name="attach_file" />
+          Chọn tệp quà
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          className="hidden"
+          onChange={(e) => {
+            openFile(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="absolute inset-0 z-30 text-on-stage">
+      <MenuScene />
+      <div className="absolute inset-0 flex overflow-y-auto">
+        <main className="relative m-auto flex w-full max-w-4xl flex-col items-center gap-5 px-4 py-6 sm:gap-8 short:gap-1 short:py-2">
+          {content}
+          {!readingLetter && (
+            <button
+              type="button"
+              className="min-h-11 px-4 font-semibold underline"
+              onClick={onClose}
+            >
+              Về menu game
+            </button>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

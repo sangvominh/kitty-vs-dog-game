@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../game/state/gameStore';
-import { useSettingsStore } from '../lib/settingsStore';
-import { coinsToFinishLevel, getDifficulty } from '../game/state/difficultyConfig';
+import { coinsToFinishLevel } from '../game/state/difficultyConfig';
+import { getMatchRules } from '../game/state/matchRules';
+import { STAGE_COUNT, useGiftStore } from '../gift/giftStore';
 import { useSpriteStore } from '../game/state/spriteStore';
 import { formatTime } from './formatTime';
 
@@ -21,7 +22,8 @@ export function HUD() {
   const maxTetherDurability = useGameStore((s) => s.maxTetherDurability);
   const tetherBroken = useGameStore((s) => s.tetherBroken);
   const playersTouching = useGameStore((s) => s.playersTouching);
-  const difficultyId = useSettingsStore((s) => s.difficultyId);
+  const waveEndsAt = useGameStore((s) => s.waveEndsAt);
+  const isGift = useGiftStore((s) => s.active !== null);
 
   // Esc or P pauses and resumes. Level-up and game-over keep their own screens.
   useEffect(() => {
@@ -42,7 +44,7 @@ export function HUD() {
   const healing = playersTouching && health < maxHealth;
 
   // Coins are never spent, so progress runs from the previous level's threshold.
-  const previousThreshold = coinsToFinishLevel(level - 1, getDifficulty(difficultyId));
+  const previousThreshold = coinsToFinishLevel(level - 1, getMatchRules());
   const xpRange = nextLevelThreshold - previousThreshold;
   const xpPct =
     xpRange > 0 ? Math.max(0, Math.min(100, ((coins - previousThreshold) / xpRange) * 100)) : 0;
@@ -127,8 +129,18 @@ export function HUD() {
         {/* Wave, time, level progress */}
         <div className="hud-plate order-last w-full px-3 py-2 sm:order-none sm:w-64">
           <div className="flex items-baseline justify-between">
-            <span className="font-display text-lg font-bold leading-tight">Đợt {waveNumber}</span>
-            <span className="text-base font-bold tabular-nums">{formatTime(elapsedTime)}</span>
+            <span className="font-display text-lg font-bold leading-tight">
+              {isGift ? `Chặng ${waveNumber}/${STAGE_COUNT}` : `Đợt ${waveNumber}`}
+            </span>
+            {isGift ? (
+              <span className="text-sm font-bold tabular-nums">
+                {waveEndsAt === null
+                  ? 'Hạ Người Yêu Cũ!'
+                  : `Còn ${formatTime(Math.max(0, waveEndsAt - elapsedTime))}`}
+              </span>
+            ) : (
+              <span className="text-base font-bold tabular-nums">{formatTime(elapsedTime)}</span>
+            )}
           </div>
           <div className="mt-1 flex items-center gap-2 text-xs font-bold">
             <span>Cấp {level}</span>

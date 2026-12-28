@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { PlayerId } from '../game/entities/Player';
+import { faceUrl } from '../gift/giftCode';
+import { useGiftStore } from '../gift/giftStore';
 import { stickVector, touchSticks } from '../game/touchInput';
+import { GiftFace } from './GiftFace';
 
 /** How far the knob travels from the centre, in CSS pixels */
 const STICK_RADIUS = 48;
@@ -27,6 +30,7 @@ export function TouchControls() {
 
 function Stick({ player }: { player: PlayerId }) {
   const { name, side, rest, color } = STICKS[player];
+  const photo = useGiftStore((s) => s.active && faceUrl(s.active, player));
   const pointerId = useRef<number | null>(null);
   const knob = useRef<HTMLDivElement>(null);
   /** Where the finger landed; the stick is centred there until it lifts */
@@ -95,7 +99,7 @@ function Stick({ player }: { player: PlayerId }) {
           className="absolute inset-0 m-auto flex size-16 items-center justify-center rounded-full border-3 border-ink"
           style={{ backgroundColor: color }}
         >
-          <img src={`assets/${player}.svg`} alt="" draggable={false} className="size-11" />
+          <GiftFace player={player} photo={photo} className="size-11" />
         </div>
       </div>
     </div>

@@ -25,6 +25,11 @@ export default defineConfig({
     },
     { name: 'offline', testMatch: 'offline.spec.ts' },
     { name: 'rules', testMatch: ['match.spec.ts', 'sound.spec.ts'], use: { baseURL: SOURCE } },
+    {
+      name: 'gift',
+      testMatch: 'gift.spec.ts',
+      use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium', baseURL: SOURCE },
+    },
   ],
   webServer: [
     {

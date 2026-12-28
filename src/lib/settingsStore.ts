@@ -17,8 +17,9 @@ import {
   type GameSettings,
 } from './settingsStorage';
 import type { DataSource } from '../game/state/spriteTypes';
+import { opensGift } from '../gift/giftLink';
 
-export type MenuScreen = 'main-menu' | 'playing' | 'customizing';
+export type MenuScreen = 'main-menu' | 'playing' | 'customizing' | 'gift-maker' | 'gift-opening';
 
 interface SettingsStore {
   /** Whether settings have been loaded from IndexedDB */
@@ -47,7 +48,7 @@ interface SettingsStore {
 
 export const useSettingsStore = create<SettingsStore>((set, get) => ({
   loaded: false,
-  screen: 'main-menu',
+  screen: opensGift(location.hash) ? 'gift-opening' : 'main-menu',
   difficultyId: DEFAULT_DIFFICULTY,
   dataSource: 'cache',
   soundEnabled: true,
