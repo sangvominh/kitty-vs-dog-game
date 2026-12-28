@@ -1,14 +1,14 @@
 # Dây Tơ Hồng
 
-Game sinh tồn cho hai người chơi chung một màn hình, chạy ngay trong trình duyệt trên máy tính và điện thoại. Mèo Kitty và chó Doggo bị buộc với nhau bằng một sợi dây đỏ, cùng nhau chống lại Hóa Đơn, Deadline và Người Yêu Cũ.
+Một món quà hai người phải cùng chơi mới mở được. Bạn ghép gương mặt, lời nhắn và lá thư vào game rồi gửi link, người ấy cùng bạn chơi để mở dần. Không gửi quà thì đây vẫn là game sinh tồn cho hai người trên một màn hình, chạy ngay trong trình duyệt trên máy tính và điện thoại. Mèo Kitty và chó Doggo bị buộc với nhau bằng một sợi dây đỏ, cùng nhau chống lại Hóa Đơn, Deadline và Người Yêu Cũ.
 
 **Chơi tại: https://sangvominh.github.io/kitty-vs-dog-game/**
 
 ![Một trận đấu trên máy tính](docs/tran-dau.jpg)
 
-| Menu | Điện thoại |
-| --- | --- |
-| <img src="docs/menu.jpg" alt="Menu chọn độ khó" width="560"> | <img src="docs/dien-thoai.jpg" alt="Trận đấu trên điện thoại dọc với hai cần điều khiển" width="200"> |
+| Menu | Mở quà | Trong trận |
+| --- | --- | --- |
+| <img src="docs/menu.jpg" alt="Menu với nút Tạo quà" width="460"> | <img src="docs/mo-qua.jpg" alt="Màn hình người nhận thấy khi mở link quà" width="180"> | <img src="docs/dien-thoai.jpg" alt="Trận đấu trên điện thoại dọc với hai cần điều khiển" width="180"> |
 
 ## Tạo quà cho người ấy
 

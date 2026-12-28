@@ -2,6 +2,8 @@ import { create } from 'zustand';
 
 export type GameState =
   'playing' | 'paused' | 'level-up' | 'game-over' | 'gift-note' | 'gift-letter';
+/** What the first match is teaching right now */
+export type TutorialStep = 'move' | 'sweep' | 'hug';
 export type UpgradeType = 'tether-length' | 'damage' | 'speed' | 'ammo' | 'attack-speed';
 
 export interface GameStore {
@@ -36,6 +38,8 @@ export interface GameStore {
   // Game State
   gameState: GameState;
   setGameState: (state: GameState) => void;
+
+  tutorialStep: TutorialStep | null;
 
   // Level-Up Selection
   selectedUpgrade: UpgradeType | null;
@@ -80,6 +84,7 @@ const initialState = {
   waveNumber: 1,
   waveEndsAt: null as number | null,
   gameState: 'playing' as GameState,
+  tutorialStep: null as TutorialStep | null,
   selectedUpgrade: null as UpgradeType | null,
   tetherDurability: 100,
   maxTetherDurability: 100,

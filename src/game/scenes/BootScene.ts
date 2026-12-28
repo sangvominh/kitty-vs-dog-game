@@ -175,7 +175,9 @@ async function loadGiftFaces(scene: Phaser.Scene, gift: Gift): Promise<number> {
 /** Canvas text only picks up a web font that has already loaded, so wait briefly for it. */
 async function loadDisplayFont(): Promise<void> {
   const timeout = new Promise<void>((resolve) => setTimeout(resolve, 1500));
-  const load = document.fonts.load("800 22px 'Baloo 2 Variable'", 'Cấp 0123456789').then(() => undefined);
+  const load = document.fonts
+    .load("800 22px 'Baloo 2 Variable'", 'Cấp 0123456789')
+    .then(() => undefined);
   await Promise.race([load.catch(() => undefined), timeout]);
 }
 

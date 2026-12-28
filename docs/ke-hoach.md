@@ -37,7 +37,7 @@
 
 ## Chặng 3: chỉn chu
 
-- [ ] Hướng dẫn ngay trong trận đầu: đi, quét dây, ôm. *Kiểm tra: người chưa chơi biết làm ba việc này trong phút đầu.*
+- [x] Hướng dẫn ngay trong trận đầu: đi, quét dây, ôm. Mỗi bước chỉ tắt khi hai bạn đã làm được. *Kiểm tra: `npm test`. Người chưa chơi bao giờ có hiểu ngay không thì cần người thật thử.*
 - [x] Âm thanh và nút tắt tiếng. *Kiểm tra: `npm test`, có tiếng khi quét, ôm, nhặt xu, lên cấp; tắt được và nhớ lựa chọn.*
 - [x] Đã mở một lần thì chơi được khi mất mạng, và bản mới hiện ngay ở lần mở sau. *Kiểm tra: `npm test`, tắt máy chủ rồi mở lại game trên đường dẫn giống GitHub Pages.*
 

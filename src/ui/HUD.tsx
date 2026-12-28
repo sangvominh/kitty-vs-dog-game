@@ -4,6 +4,7 @@ import { coinsToFinishLevel } from '../game/state/difficultyConfig';
 import { getMatchRules } from '../game/state/matchRules';
 import { STAGE_COUNT, useGiftStore } from '../gift/giftStore';
 import { useSpriteStore } from '../game/state/spriteStore';
+import { isTouchDevice } from '../lib/device';
 import { formatTime } from './formatTime';
 
 export function HUD() {
@@ -59,6 +60,7 @@ export function HUD() {
       )}
 
       <MissingImagesNotice />
+      <TutorialHint />
 
       <div className="relative flex flex-wrap items-start justify-between gap-2 p-2 sm:flex-nowrap sm:p-3">
         {/* Health and the thread between the two players */}
@@ -178,6 +180,33 @@ export function HUD() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** One thing to try, shown during the first match until the pair has done it */
+function TutorialHint() {
+  const step = useGameStore((s) => s.tutorialStep);
+  const isPlaying = useGameStore((s) => s.gameState === 'playing');
+  const names = useGiftStore((s) => s.active?.names);
+  if (!step || !isPlaying) return null;
+
+  const kitty = names?.kitty || 'Kitty';
+  const doggo = names?.doggo || 'Doggo';
+  const hints = {
+    move: isTouchDevice()
+      ? `Kéo bên trái màn hình để ${kitty} đi, bên phải để ${doggo} đi.`
+      : `W A S D để ${kitty} đi, phím mũi tên để ${doggo} đi.`,
+    sweep: 'Kéo căng dây rồi quét qua quái để đánh chúng.',
+    hug: 'Chạm vào nhau để ôm: đầy đạn, hồi máu, vá dây.',
+  };
+  return (
+    <p
+      key={step}
+      role="status"
+      className="hud-plate absolute inset-x-0 top-44 mx-auto w-fit max-w-[90%] animate-pop-in px-4 py-2 text-center font-bold wrap-anywhere sm:top-28 short:top-22"
+    >
+      {hints[step]}
+    </p>
   );
 }
 

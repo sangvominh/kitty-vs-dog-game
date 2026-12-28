@@ -47,6 +47,8 @@ test('a gift travels in its link, and is played stage by stage up to the letter'
   await receiver.getByRole('button', { name: 'Mở quà' }).click();
   await matchReady(receiver);
 
+  // The first match teaches the controls, by name, and stops once the pair has done it all
+  await expect(receiver.getByText('để Người gửi đi')).toBeVisible();
   expect((await autoplay(receiver, { maxSeconds: 60 })).state).toBe('gift-note');
   await expect(receiver.getByText('Lời thứ nhất')).toBeVisible();
   await receiver.waitForTimeout(700);
@@ -63,6 +65,7 @@ test('a gift travels in its link, and is played stage by stage up to the letter'
   await receiver.getByRole('button', { name: 'Chơi tiếp chặng 2' }).click();
   await matchReady(receiver);
   await expect(receiver.getByText('Chặng 2/4')).toBeVisible();
+  await expect(receiver.getByText('để Người gửi đi')).toHaveCount(0);
   await expect(receiver.getByRole('progressbar', { name: 'Máu' })).toHaveAttribute(
     'aria-valuemax',
     '300',

@@ -11,6 +11,7 @@ import { CombatSystem } from '../systems/CombatSystem';
 import { LoveReloadSystem } from '../systems/LoveReloadSystem';
 import { WaveSystem } from '../systems/WaveSystem';
 import { LevelUpSystem } from '../systems/LevelUpSystem';
+import { TutorialSystem } from '../systems/TutorialSystem';
 import { DamageNumberSystem } from '../systems/DamageNumberSystem';
 import { SpriteProgressionSystem } from '../systems/SpriteProgressionSystem';
 import { LevelUpVFXSystem } from '../systems/LevelUpVFXSystem';
@@ -40,6 +41,8 @@ export class GameScene extends Phaser.Scene {
   public damageNumbers!: DamageNumberSystem;
   public spriteProgression!: SpriteProgressionSystem;
   public vfxSystem!: LevelUpVFXSystem;
+
+  private tutorial!: TutorialSystem;
 
   /** Real time that has passed but is not simulated yet, in ms */
   private pendingTime: number = 0;
@@ -136,6 +139,8 @@ export class GameScene extends Phaser.Scene {
       this.vfxSystem,
     );
 
+    this.tutorial = new TutorialSystem([this.kitty, this.doggo], this.tether);
+
     // Listen for boss spawn requests
     this.events.on('spawn-boss', () => {
       const boss = this.spawnSystem.spawnBoss();
@@ -201,6 +206,7 @@ export class GameScene extends Phaser.Scene {
     this.combatSystem.update(time);
     this.loveReloadSystem.update(time);
     this.waveSystem.update(time);
+    this.tutorial.update();
     // Last, because it can stop the match to ask for an upgrade
     this.levelUpSystem.update();
   }

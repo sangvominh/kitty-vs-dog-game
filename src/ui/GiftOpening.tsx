@@ -55,7 +55,7 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
     const sender = gift.names[gift.from];
     content = (
       <>
-        <h1 className="text-center font-display text-3xl leading-tight font-extrabold wrap-anywhere sm:text-5xl short:text-2xl">
+        <h1 className="text-center font-display text-3xl leading-tight font-extrabold text-balance wrap-anywhere sm:text-5xl short:text-2xl">
           {sender} gửi {gift.names[receiverOf(gift)]} một món quà
         </h1>
         <Couple
