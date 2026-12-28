@@ -30,7 +30,7 @@ export const CSS = {
   hurt: '#ff4d5e',
 } as const;
 
-export const FONT_DISPLAY = "'Baloo 2', 'Plus Jakarta Sans', system-ui, sans-serif";
+export const FONT_DISPLAY = "'Baloo 2 Variable', 'Plus Jakarta Sans Variable', system-ui, sans-serif";
 
 /** Draw order. Backgrounds sit at -100 to -90. */
 export const DEPTH = {

@@ -39,6 +39,8 @@ export function GameOverOverlay() {
         setPreviousBest(settings.bestWaves[difficultyId] ?? 0);
         return recordGameEnd(waveNumber, difficultyId);
       })
+      // The menu shows the best wave from the store
+      .then((settings) => useSettingsStore.setState({ settings }))
       .catch(console.warn);
   }, [gameState, waveNumber, difficultyId]);
 

@@ -35,8 +35,10 @@ Thumbs.db
 *.tmp
 *.swp
 
-# Coverage
+# Test output
 coverage/
+test-results/
+playwright-report/
 
 # TypeScript
 *.tsbuildinfo
