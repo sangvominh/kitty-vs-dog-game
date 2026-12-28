@@ -1,4 +1,5 @@
 import { useGiftStore } from '../../gift/giftStore';
+import { useBackgroundStore, type BackgroundId } from './backgroundStore';
 import { useSettingsStore } from '../../lib/settingsStore';
 import { getDifficulty, GIFT_DIFFICULTY, type DifficultyLevel } from './difficultyConfig';
 
@@ -11,4 +12,9 @@ export function getMatchRules(): MatchRules {
   // Half as much health again after every loss, so everyone gets to read the letter
   const playerMaxHealth = GIFT_DIFFICULTY.playerMaxHealth * (1 + progress.losses / 2);
   return { ...GIFT_DIFFICULTY, playerMaxHealth };
+}
+
+/** Scenery of the current match: what the sender of the gift picked, or this device's own choice */
+export function getMatchBackground(): BackgroundId {
+  return useGiftStore.getState().active?.background ?? useBackgroundStore.getState().selectedBg;
 }

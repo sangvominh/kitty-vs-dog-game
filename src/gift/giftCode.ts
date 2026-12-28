@@ -3,6 +3,7 @@
  * "#", which browsers never send to a server, so nobody but the holder of the link can read it.
  */
 import type { PlayerId } from '../game/entities/Player';
+import { PRESET_BACKGROUNDS, type PresetBackgroundId } from '../game/state/backgroundStore';
 
 export const PLAYER_IDS: PlayerId[] = ['kitty', 'doggo'];
 
@@ -19,6 +20,8 @@ export interface Gift {
   faces: Partial<Record<PlayerId, string>>;
   notes: string[];
   letter: string;
+  /** Scenery of the match */
+  background: PresetBackgroundId;
 }
 
 export function emptyGift(): Gift {
@@ -28,6 +31,7 @@ export function emptyGift(): Gift {
     faces: {},
     notes: Array.from({ length: NOTE_COUNT }, () => ''),
     letter: '',
+    background: 'sunny-meadow',
   };
 }
 
@@ -87,6 +91,9 @@ function parseGift(data: unknown): Gift {
   const gift = emptyGift();
   gift.from = raw.from === 'doggo' ? 'doggo' : 'kitty';
   gift.letter = text(raw.letter, LIMITS.letter);
+  // Gifts made before 29/12/2026 have no background
+  const background = PRESET_BACKGROUNDS.find(({ id }) => id === raw.background);
+  if (background) gift.background = background.id;
   gift.notes = gift.notes.map((_, i) => text(notes[i], LIMITS.note));
   for (const player of PLAYER_IDS) {
     gift.names[player] = text(names[player], LIMITS.name);

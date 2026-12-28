@@ -2,7 +2,7 @@
 
 **Trải nghiệm chính:** bạn tạo một món quà trong vài phút, gồm gương mặt hai người, tên và một lá thư. Bạn gửi link cho người ấy. Người ấy mở link, chơi cùng bạn, và mỗi chặng vượt qua mở thêm một phần quà. Thắng chặng cuối thì lá thư mở ra.
 
-**Hạn:** chưa có. Khi có hạn, mỗi chặng bên dưới được gắn ngày, và ngày cuối chỉ để thử tổng thể và sửa lỗi.
+**Hạn:** 18:00 ngày 31/12/2026, giờ Việt Nam. Ngày 31/12 chỉ để thử tổng thể và sửa lỗi.
 
 ## Nguyên tắc
 
@@ -11,37 +11,50 @@
 - Không có ảnh hay lời nhắn giả. Phần chưa điền thì dùng Kitty, Doggo và ghi rõ là mẫu.
 - Mỗi mục chỉ được đánh dấu xong khi cách kiểm tra đi kèm đã đạt.
 
-## Chặng 0: nền vững
+## Chặng 0: nền vững (xong 28/12)
 
-- [x] Trên điện thoại, nút "Bắt đầu" thấy ngay khi mở game. *Kiểm tra: `npm test`, khung iPhone 13 và khung 320×480.*
-- [x] Bảng lên cấp hiện ra giữa lúc kéo cần không bị chạm nhầm. *Kiểm tra: `npm test`.*
-- [x] Kỷ lục mới hiện ngay ở menu. *Kiểm tra: `npm test`.*
-- [x] Chữ và biểu tượng không phụ thuộc trang khác. *Kiểm tra: `npm test` báo lỗi nếu game tải gì từ trang khác.*
-- [x] Mỗi PR tự được kiểm tra. *Kiểm tra: mục Checks trên PR.*
+- [x] Trên điện thoại, nút "Bắt đầu" thấy ngay khi mở game. _Kiểm tra: `npm test`, khung iPhone 13 và khung 320×480._
+- [x] Bảng lên cấp hiện ra giữa lúc kéo cần không bị chạm nhầm. _Kiểm tra: `npm test`._
+- [x] Kỷ lục mới hiện ngay ở menu. _Kiểm tra: `npm test`._
+- [x] Chữ và biểu tượng không phụ thuộc trang khác. _Kiểm tra: `npm test` báo lỗi nếu game tải gì từ trang khác._
+- [x] Mỗi PR tự được kiểm tra. _Kiểm tra: mục Checks trên PR._
 
-## Chặng 1: tạo và gửi quà
+## Chặng 1: tạo và gửi quà (xong 28/12)
 
-- [x] Từ menu, bấm "Tạo quà", điền tên hai người, chọn ảnh gương mặt, viết thư. *Kiểm tra: làm trọn trên khung điện thoại, không cần hướng dẫn thêm.*
-- [x] Cắt ảnh thành khuôn tròn, kéo và phóng để lấy đúng gương mặt. *Kiểm tra: ảnh dọc, ảnh ngang và ảnh lớn đều ra đúng khuôn.*
-- [x] Chơi thử món quà trước khi gửi, rồi quay lại soạn tiếp. *Kiểm tra: `npm test`.*
-- [x] Gửi bằng nút chia sẻ của điện thoại, hoặc sao chép link. *Kiểm tra: mở link ở một trình duyệt trống thì đúng tên, ảnh và thư.*
-- [x] Bản đang soạn được giữ lại khi đóng game. *Kiểm tra: tải lại trang vẫn còn.*
+- [x] Từ menu, bấm "Tạo quà", điền tên hai người, chọn ảnh gương mặt, viết thư. _Kiểm tra: làm trọn trên khung điện thoại, không cần hướng dẫn thêm._
+- [x] Cắt ảnh thành khuôn tròn, kéo và phóng để lấy đúng gương mặt. _Kiểm tra: ảnh dọc, ảnh ngang và ảnh lớn đều ra đúng khuôn._
+- [x] Chơi thử món quà trước khi gửi, rồi quay lại soạn tiếp. _Kiểm tra: `npm test`._
+- [x] Gửi bằng nút chia sẻ của điện thoại, hoặc sao chép link. _Kiểm tra: mở link ở một trình duyệt trống thì đúng tên, ảnh và thư._
+- [x] Bản đang soạn được giữ lại khi đóng game. _Kiểm tra: tải lại trang vẫn còn._
 
-## Chặng 2: nhận quà và chơi
+## Chặng 2: nhận quà và chơi (xong 28/12)
 
-- [x] Mở link thấy ngay phong bì có tên người gửi, và một nút để mở. *Kiểm tra: mở link trên khung điện thoại.*
-- [x] Hai người chơi mang gương mặt trong quà. *Kiểm tra: chụp màn hình trong trận.*
-- [x] Trận đấu có đích: vài chặng ngắn, mỗi chặng mở một phần quà, thắng Người Yêu Cũ thì thư mở ra. *Kiểm tra: máy tự chơi từ đầu tới lúc đọc thư.*
-- [x] Thua thì chơi tiếp từ chặng đang dở, nên ai cũng đọc được thư. *Kiểm tra: để thua ở từng chặng.*
-- [x] Link hỏng hoặc bị cắt thì báo rõ và chỉ cách xin lại. *Kiểm tra: cắt bớt link rồi mở.*
+- [x] Mở link thấy ngay phong bì có tên người gửi, và một nút để mở. _Kiểm tra: mở link trên khung điện thoại._
+- [x] Hai người chơi mang gương mặt trong quà. _Kiểm tra: chụp màn hình trong trận._
+- [x] Trận đấu có đích: vài chặng ngắn, mỗi chặng mở một phần quà, thắng Người Yêu Cũ thì thư mở ra. _Kiểm tra: máy tự chơi từ đầu tới lúc đọc thư._
+- [x] Thua thì chơi tiếp từ chặng đang dở, nên ai cũng đọc được thư. _Kiểm tra: để thua ở từng chặng._
+- [x] Link hỏng hoặc bị cắt thì báo rõ và chỉ cách xin lại. _Kiểm tra: cắt bớt link rồi mở._
 
-## Chặng 3: chỉn chu
+## Chặng 3: chỉn chu (xong 28/12)
 
-- [x] Hướng dẫn ngay trong trận đầu: đi, quét dây, ôm. Mỗi bước chỉ tắt khi hai bạn đã làm được. *Kiểm tra: `npm test`. Người chưa chơi bao giờ có hiểu ngay không thì cần người thật thử.*
-- [x] Âm thanh và nút tắt tiếng. *Kiểm tra: `npm test`, có tiếng khi quét, ôm, nhặt xu, lên cấp; tắt được và nhớ lựa chọn.*
-- [x] Đã mở một lần thì chơi được khi mất mạng, và bản mới hiện ngay ở lần mở sau. *Kiểm tra: `npm test`, tắt máy chủ rồi mở lại game trên đường dẫn giống GitHub Pages.*
+- [x] Hướng dẫn ngay trong trận đầu: đi, quét dây, ôm. Mỗi bước chỉ tắt khi hai bạn đã làm được. _Kiểm tra: `npm test`. Người chưa chơi bao giờ có hiểu ngay không thì cần người thật thử._
+- [x] Âm thanh và nút tắt tiếng. _Kiểm tra: `npm test`, có tiếng khi quét, ôm, nhặt xu, lên cấp; tắt được và nhớ lựa chọn._
+- [x] Đã mở một lần thì chơi được khi mất mạng, và bản mới hiện ngay ở lần mở sau. _Kiểm tra: `npm test`, tắt máy chủ rồi mở lại game trên đường dẫn giống GitHub Pages._
 
-## Ngày cuối: thử tổng thể
+## 29/12: khoảnh khắc đáng nhớ
+
+- [x] Phong bì mở ra khi bấm "Mở quà", lá thư nhô lên rồi mới tới hai nhân vật. _Kiểm tra: `npm test`, chụp màn hình trên khung điện thoại dọc, ngang và máy tính._
+- [x] Hạ xong Người Yêu Cũ thì hai nhân vật chạy tới ôm nhau, rồi thư mở. _Kiểm tra: `npm test`._
+- [x] Người gửi chọn khung cảnh cho món quà. _Kiểm tra: `npm test`, máy nhận hiện đúng khung cảnh đã chọn, và link cũ vẫn mở được._
+- [x] Lưu lá thư thành ảnh để giữ lại. _Kiểm tra: `npm test`. Lưu vào thư viện ảnh trên điện thoại thật thì cần người thật thử._
+
+## 30/12: ai cũng chơi tới được lá thư
+
+- [ ] Người chơi yếu vẫn tới được lá thư. _Kiểm tra: máy tự chơi với một người đứng yên, và với hai người đi lung tung, đếm số lần thua._
+- [ ] Trận đấu vẫn mượt trên máy chậm. _Kiểm tra: đo khung hình khi giảm tốc độ xử lý._
+- [ ] Màn hình ngang của điện thoại và giao diện tối không bị che hay khó đọc. _Kiểm tra: chụp từng màn hình._
+
+## 31/12: thử tổng thể
 
 - [ ] Tạo quà, gửi, mở và chơi đến hết trên máy tính và khung điện thoại, giao diện sáng và tối.
 - [ ] Chỉ sửa lỗi, không thêm tính năng.

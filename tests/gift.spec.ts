@@ -15,11 +15,19 @@ async function makeGift(page: Page): Promise<string> {
   await page.locator('input[data-player=kitty]').setInputFiles('docs/menu.jpg');
   await page.getByLabel('Phóng to').fill('2');
   await page.getByRole('button', { name: 'Dùng ảnh này' }).click();
+  await page.getByText('Hoa Anh Đào').click();
+  // Focusing the hidden radio button must not scroll the whole page away
+  await expect(page.getByRole('heading', { name: 'Tạo quà' })).toBeInViewport();
   await page.getByLabel('Chặng 1').fill('Lời thứ nhất');
   await page.getByLabel('Chặng 3').fill('Lời thứ ba');
   await page.getByLabel('Lá thư cuối').fill(LETTER);
   await page.getByRole('button', { name: 'Gửi quà' }).click();
   return page.getByLabel('Link món quà').inputValue();
+}
+
+async function openEnvelope(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Mở quà' }).click();
+  await expect(page.getByRole('button', { name: 'Cùng chơi' })).toBeVisible();
 }
 
 /** A phone that has never seen the game */
@@ -40,12 +48,15 @@ test('a gift travels in its link, and is played stage by stage up to the letter'
   await expect(receiver.getByRole('heading', { level: 1 })).toHaveText(
     'Người gửi gửi Người nhận một món quà',
   );
+  await openEnvelope(receiver);
   await expect(receiver.locator('img[src^="data:image/jpeg"]')).toHaveCount(1);
   await expect(receiver.getByText(LETTER)).toHaveCount(0);
 
   await takeOverMatches(receiver);
-  await receiver.getByRole('button', { name: 'Mở quà' }).click();
+  await receiver.getByRole('button', { name: 'Cùng chơi' }).click();
   await matchReady(receiver);
+  // The sender picked the scenery; this device has its own default
+  expect(await receiver.evaluate(() => window.scene!.textures.exists('__bg_sakura'))).toBe(true);
 
   // The first match teaches the controls, by name, and stops once the pair has done it all
   await expect(receiver.getByText('để Người gửi đi')).toBeVisible();
@@ -84,12 +95,18 @@ test('a gift travels in its link, and is played stage by stage up to the letter'
   const boss = await autoplay(receiver, { maxSeconds: 240 });
   console.log(`boss beaten in ${boss.seconds.toFixed(0)} s`);
   expect(boss.state).toBe('gift-letter');
+  await expect(receiver.getByText('Hai bạn làm được rồi!')).toBeVisible();
   await expect(receiver.getByText('Mình cùng đi tiếp nhé!')).toBeVisible();
 
   // The letter can be read again without playing
   await receiver.reload();
   await receiver.getByRole('button', { name: 'Đọc lại thư' }).click();
   await expect(receiver.getByText('Mình cùng đi tiếp nhé!')).toBeVisible();
+
+  // And kept as a picture
+  await receiver.getByRole('button', { name: 'Lưu thư thành ảnh' }).click();
+  const picture = receiver.getByRole('img', { name: 'Lá thư dưới dạng ảnh' });
+  await expect(picture).toHaveJSProperty('naturalWidth', 1080);
 });
 
 test('losing to the boss brings the pair back to the boss', async ({ page }) => {
@@ -149,4 +166,19 @@ test('the maker can try the gift and come back to it', async ({ page }) => {
   await page.getByRole('button', { name: 'Rời trận' }).click();
   await page.getByRole('button', { name: 'Rời trận' }).click();
   await expect(page.getByLabel('Lá thư cuối')).toHaveValue(LETTER);
+});
+
+test('a gift made before gifts had a scenery still opens', async ({ page }) => {
+  await page.goto('/');
+  const gift = {
+    from: 'kitty',
+    names: { kitty: 'Một', doggo: 'Hai' },
+    faces: {},
+    notes: ['', '', ''],
+    letter: LETTER,
+  };
+  const code = '0' + Buffer.from(JSON.stringify(gift)).toString('base64url');
+  const receiver = await openElsewhere(page, `${page.url()}#qua=${code}`);
+  await openEnvelope(receiver);
+  await expect(receiver.getByText('Hai', { exact: true })).toBeVisible();
 });

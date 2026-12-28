@@ -7,6 +7,7 @@ export interface Scene {
   doggo: { x: number; y: number };
   waveSystem: { bossActive: boolean };
   levelUpSystem: { update(): void };
+  textures: { exists(key: string): boolean };
 }
 declare global {
   interface Window {

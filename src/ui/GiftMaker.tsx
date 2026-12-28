@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PlayerId } from '../game/entities/Player';
+import { PRESET_BACKGROUNDS } from '../game/state/backgroundStore';
 import { readPhoto } from '../gift/facePhoto';
 import { faceUrl, LIMITS, PLAYER_IDS, receiverOf, type Gift } from '../gift/giftCode';
 import { useGiftStore } from '../gift/giftStore';
+import { BackgroundPreview } from './BackgroundPreview';
 import { GiftFace } from './GiftFace';
 import { GiftSendDialog } from './GiftSendDialog';
 import { Icon } from './Icon';
@@ -92,6 +94,32 @@ export function GiftMaker({ onPreview, onClose }: GiftMakerProps) {
                   <PersonFields key={player} player={player} gift={gift} edit={edit}>
                     {error(`gift-name-${player}`)}
                   </PersonFields>
+                ))}
+              </div>
+            </section>
+
+            <section aria-labelledby="background-heading">
+              <SectionTitle id="background-heading" title="Khung cảnh">
+                Nơi hai bạn chơi cùng nhau.
+              </SectionTitle>
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                {PRESET_BACKGROUNDS.map(({ id, name }) => (
+                  <label
+                    key={id}
+                    className="relative cursor-pointer overflow-hidden rounded-xl border-2 border-ink/15 bg-white text-center text-xs font-semibold has-checked:border-thread has-checked:ring-2 has-checked:ring-thread/40 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink sm:text-sm"
+                  >
+                    <input
+                      type="radio"
+                      name="gift-background"
+                      checked={gift.background === id}
+                      onChange={() => edit({ background: id })}
+                      className="sr-only"
+                    />
+                    <span className="block aspect-video">
+                      <BackgroundPreview id={id} />
+                    </span>
+                    <span className="block px-1 py-2">{name}</span>
+                  </label>
                 ))}
               </div>
             </section>

@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { faceUrl, NOTE_COUNT, receiverOf } from '../gift/giftCode';
+import { playSound } from '../game/audio/gameAudio';
 import { asksForFile } from '../gift/giftLink';
 import { useGiftStore } from '../gift/giftStore';
+import { Envelope, ENVELOPE_OPENS_MS } from './Envelope';
 import { GiftLetter } from './GiftLetter';
 import { Icon } from './Icon';
+import { KeepLetterButton } from './KeepLetterButton';
 import { MenuScene } from './MenuScene';
 import { Couple } from './PlayerCard';
 
@@ -22,6 +25,7 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
   const [problem, setProblem] = useState<'none' | 'damaged-link' | 'damaged-file' | 'needs-file'>(
     () => (asksForFile(location.hash) ? 'needs-file' : 'none'),
   );
+  const [envelope, setEnvelope] = useState<'sealed' | 'opening' | 'open'>('sealed');
   const [readingLetter, setReadingLetter] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -32,6 +36,12 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
       setProblem('damaged-link');
     });
   }, [open]);
+
+  useEffect(() => {
+    if (envelope !== 'opening') return;
+    const timer = setTimeout(() => setEnvelope('open'), ENVELOPE_OPENS_MS);
+    return () => clearTimeout(timer);
+  }, [envelope]);
 
   const openFile = async (file: File | undefined) => {
     if (!file) return;
@@ -46,72 +56,94 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
   if (gift && readingLetter) {
     content = (
       <GiftLetter gift={gift}>
-        <button type="button" className="btn w-full" onClick={() => setReadingLetter(false)}>
-          Xong
-        </button>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <KeepLetterButton gift={gift} />
+          <button type="button" className="btn" onClick={() => setReadingLetter(false)}>
+            Xong
+          </button>
+        </div>
       </GiftLetter>
     );
   } else if (gift) {
-    const sender = gift.names[gift.from];
-    content = (
-      <>
-        <h1 className="text-center font-display text-3xl leading-tight font-extrabold text-balance wrap-anywhere sm:text-5xl short:text-2xl">
-          {sender} gửi {gift.names[receiverOf(gift)]} một món quà
-        </h1>
-        <Couple
-          names={gift.names}
-          photos={{ kitty: faceUrl(gift, 'kitty'), doggo: faceUrl(gift, 'doggo') }}
-        />
-        <div className="panel w-full max-w-md p-5 text-center short:max-w-2xl short:p-3">
-          {finished ? (
-            <>
-              <p className="mb-4 font-semibold short:mb-2">Hai bạn đã mở món quà này rồi.</p>
-              <div className="grid gap-3 short:grid-cols-3">
-                <button
-                  type="button"
-                  className="btn btn-primary px-3"
-                  onClick={() => setReadingLetter(true)}
-                >
-                  <Icon name="mail" />
-                  Đọc lại thư
-                </button>
-                <button
-                  type="button"
-                  className="btn px-3"
-                  onClick={() => {
-                    replay();
-                    onPlay();
-                  }}
-                >
-                  <Icon name="replay" />
-                  Chơi lại
-                </button>
-                <button type="button" className="btn px-3" onClick={onReply}>
-                  <Icon name="card_giftcard" />
-                  Tạo quà đáp lại
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="mb-4 short:mb-2">
-                Món quà này phải hai người cùng mở, trên cùng một máy. Qua {NOTE_COUNT} chặng, rồi
-                hạ Người Yêu Cũ để đọc thư.
-              </p>
-              <button
-                type="button"
-                autoFocus
-                className="btn btn-primary w-full py-3 text-2xl short:py-1 short:text-xl"
-                onClick={onPlay}
-              >
-                <Icon name="card_giftcard" className="text-2xl" />
-                {stage > 1 ? `Chơi tiếp chặng ${stage}` : 'Mở quà'}
-              </button>
-            </>
-          )}
-        </div>
-      </>
+    const receiver = gift.names[receiverOf(gift)];
+    const title = (
+      <h1
+        className={`text-center font-display text-3xl leading-tight font-extrabold text-balance wrap-anywhere transition-opacity sm:text-5xl short:text-2xl ${envelope === 'opening' ? 'opacity-0' : ''}`}
+      >
+        {gift.names[gift.from]} gửi {receiver} một món quà
+      </h1>
     );
+    const isNew = !finished && stage === 1;
+    content =
+      isNew && envelope !== 'open' ? (
+        <>
+          {title}
+          <Envelope
+            receiver={receiver}
+            isOpening={envelope === 'opening'}
+            onOpen={() => {
+              playSound('hug');
+              setEnvelope('opening');
+            }}
+          />
+        </>
+      ) : (
+        <>
+          {title}
+          <Couple
+            names={gift.names}
+            photos={{ kitty: faceUrl(gift, 'kitty'), doggo: faceUrl(gift, 'doggo') }}
+          />
+          <div className="panel w-full max-w-md p-5 text-center short:max-w-2xl short:p-3">
+            {finished ? (
+              <>
+                <p className="mb-4 font-semibold short:mb-2">Hai bạn đã mở món quà này rồi.</p>
+                <div className="grid gap-3 short:grid-cols-3">
+                  <button
+                    type="button"
+                    className="btn btn-primary px-3"
+                    onClick={() => setReadingLetter(true)}
+                  >
+                    <Icon name="mail" />
+                    Đọc lại thư
+                  </button>
+                  <button
+                    type="button"
+                    className="btn px-3"
+                    onClick={() => {
+                      replay();
+                      onPlay();
+                    }}
+                  >
+                    <Icon name="replay" />
+                    Chơi lại
+                  </button>
+                  <button type="button" className="btn px-3" onClick={onReply}>
+                    <Icon name="card_giftcard" />
+                    Tạo quà đáp lại
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mb-4 short:mb-2">
+                  Món quà này phải hai người cùng mở, trên cùng một máy. Qua {NOTE_COUNT} chặng, rồi
+                  hạ Người Yêu Cũ để đọc thư.
+                </p>
+                <button
+                  type="button"
+                  autoFocus
+                  className="btn btn-primary w-full py-3 text-2xl short:py-1 short:text-xl"
+                  onClick={onPlay}
+                >
+                  <Icon name="play_arrow" className="text-2xl" />
+                  {stage > 1 ? `Chơi tiếp chặng ${stage}` : 'Cùng chơi'}
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      );
   } else if (problem === 'none') {
     content = (
       <p role="status" className="font-display text-2xl font-bold">

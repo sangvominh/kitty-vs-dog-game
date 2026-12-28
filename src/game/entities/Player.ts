@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { CATEGORY, MASK } from './CollisionCategories';
 import type { ActionState } from '../state/spriteTypes';
-import { useBackgroundStore } from '../state/backgroundStore';
+import { getMatchBackground } from '../state/matchRules';
 import { BRIGHT_BACKGROUNDS } from '../systems/backgroundPainters';
 import { AssetManifest } from '../assets/AssetManifest';
 import { DEPTH, fitSprite, setRelativeScale } from '../visuals';
@@ -101,7 +101,7 @@ export class Player {
       .setDepth(DEPTH.indicator)
       .setVisible(false);
 
-    this.rangeAlpha = BRIGHT_BACKGROUNDS.has(useBackgroundStore.getState().selectedBg) ? 0.7 : 0.38;
+    this.rangeAlpha = BRIGHT_BACKGROUNDS.has(getMatchBackground()) ? 0.7 : 0.38;
     this.rangeIndicator = scene.add
       .image(config.x, config.y, `range-${config.id}`)
       .setDepth(DEPTH.range);

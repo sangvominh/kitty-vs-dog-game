@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { AssetManifest } from '../assets/AssetManifest';
 import type { PlayerId } from '../entities/Player';
-import { useBackgroundStore } from '../state/backgroundStore';
+import { getMatchBackground } from '../state/matchRules';
 import { showWholeArena } from '../systems/ArenaCamera';
 import { BRIGHT_BACKGROUNDS } from '../systems/backgroundPainters';
 import { BackgroundRenderer } from '../systems/BackgroundRenderer';
@@ -30,7 +30,7 @@ export class GameOverScene extends Phaser.Scene {
     new BackgroundRenderer(this).render();
 
     // A pale veil over a night arena would only turn it grey, so match the arena first
-    const isBright = BRIGHT_BACKGROUNDS.has(useBackgroundStore.getState().selectedBg);
+    const isBright = BRIGHT_BACKGROUNDS.has(getMatchBackground());
     const veil = isBright
       ? Phaser.Display.Color.ValueToColor(stageColors().background).color
       : COLOR.night;

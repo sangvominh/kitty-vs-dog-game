@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { encodeGift, receiverOf, type Gift } from '../gift/giftCode';
 import { fileMessage, giftFile, linkFor } from '../gift/giftLink';
+import { downloadFile } from '../gift/saveFile';
 import { Icon } from './Icon';
 
 interface GiftSendDialogProps {
@@ -46,12 +47,7 @@ export function GiftSendDialog({ gift, onClose }: GiftSendDialogProps) {
       await share({ files: [file], text: fileMessage() });
       return;
     }
-    const url = URL.createObjectURL(file);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = file.name;
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    downloadFile(file);
     setMessage(
       `Đã tải tệp ${file.name}. Bạn gửi tệp này cho ${receiver}, cách mở ghi sẵn trong tệp.`,
     );
