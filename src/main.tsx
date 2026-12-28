@@ -6,7 +6,9 @@ import '@fontsource-variable/plus-jakarta-sans'
 import './index.css'
 import App from './App.tsx'
 import { initAudio } from './game/audio/gameAudio'
+import { enableOffline } from './lib/offline.ts'
 
+enableOffline()
 initAudio()
 
 createRoot(document.getElementById('root')!).render(

@@ -39,7 +39,7 @@
 
 - [ ] Hướng dẫn ngay trong trận đầu: đi, quét dây, ôm. *Kiểm tra: người chưa chơi biết làm ba việc này trong phút đầu.*
 - [x] Âm thanh và nút tắt tiếng. *Kiểm tra: `npm test`, có tiếng khi quét, ôm, nhặt xu, lên cấp; tắt được và nhớ lựa chọn.*
-- [ ] Đã mở một lần thì chơi được khi mất mạng. *Kiểm tra: ngắt mạng rồi tải lại trang.*
+- [x] Đã mở một lần thì chơi được khi mất mạng, và bản mới hiện ngay ở lần mở sau. *Kiểm tra: `npm test`, tắt máy chủ rồi mở lại game trên đường dẫn giống GitHub Pages.*
 
 ## Ngày cuối: thử tổng thể
 
