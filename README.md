@@ -6,15 +6,15 @@ Một món quà hai người phải cùng chơi mới mở được. Bạn ghép
 
 ![Một trận đấu trên máy tính](docs/tran-dau.jpg)
 
-| Menu | Mở quà | Trong trận |
-| --- | --- | --- |
+| Menu                                                             | Mở quà                                                                                 | Trong trận                                                                                            |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | <img src="docs/menu.jpg" alt="Menu với nút Tạo quà" width="460"> | <img src="docs/mo-qua.jpg" alt="Màn hình người nhận thấy khi mở link quà" width="180"> | <img src="docs/dien-thoai.jpg" alt="Trận đấu trên điện thoại dọc với hai cần điều khiển" width="180"> |
 
 ## Tạo quà cho người ấy
 
-1. Ở menu, bấm **Tạo quà**. Điền tên hai người, chọn ảnh gương mặt, viết ba lời nhắn ngắn và một lá thư.
+1. Ở menu, bấm **Tạo quà**. Điền tên hai người, chọn ảnh gương mặt và khung cảnh, viết ba lời nhắn ngắn và một lá thư.
 2. Bấm **Chơi thử** để xem trước, rồi **Gửi quà** để lấy link. Nếu app nhắn tin cắt mất link, chọn **Gửi bằng tệp**.
-3. Người ấy mở link và hai bạn cùng chơi trên một máy. Qua mỗi chặng thì đọc được một lời nhắn, hạ Người Yêu Cũ thì lá thư mở ra. Thua thì chơi tiếp từ chặng đang dở.
+3. Người ấy mở link và hai bạn cùng chơi trên một máy. Qua mỗi chặng thì đọc được một lời nhắn, hạ Người Yêu Cũ thì lá thư mở ra. Thua thì chơi tiếp từ chặng đang dở, và dễ hơn một chút. Lá thư lưu lại được thành ảnh.
 
 Món quà nằm trọn trong link, ở phần sau dấu `#` mà trình duyệt không gửi lên máy chủ. Ai có link hoặc tệp thì xem được ảnh và thư.
 
@@ -24,9 +24,9 @@ Hai nhân vật tự đánh khi có quái trong tầm. Việc của bạn là di
 
 ### Điều khiển
 
-| | Kitty (bắn xa) | Doggo (cận chiến) |
-| --- | --- | --- |
-| Máy tính | `W` `A` `S` `D` | Các phím mũi tên |
+|            | Kitty (bắn xa)          | Doggo (cận chiến)       |
+| ---------- | ----------------------- | ----------------------- |
+| Máy tính   | `W` `A` `S` `D`         | Các phím mũi tên        |
 | Điện thoại | Kéo ở nửa trái màn hình | Kéo ở nửa phải màn hình |
 
 - Tạm dừng: phím `Esc` hoặc `P`, hoặc nút ở góc trên bên phải.
@@ -40,10 +40,10 @@ Hai nhân vật tự đánh khi có quái trong tầm. Việc của bạn là di
 
 ### Kẻ địch
 
-| Quái | Đặc điểm |
-| --- | --- |
-| Hóa Đơn | Chậm mà đông |
-| Deadline | Ít máu nhưng lao rất nhanh |
+| Quái                | Đặc điểm                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| Hóa Đơn             | Chậm mà đông                                                                                  |
+| Deadline            | Ít máu nhưng lao rất nhanh                                                                    |
 | Người Yêu Cũ (boss) | Nhiều máu, ném ra "gánh nặng cảm xúc" làm chậm người trúng. Quét dây trúng thì boss bị choáng |
 
 Quái mạnh dần theo từng đợt. Boss đầu tiên ra ở đợt 5.
@@ -54,15 +54,15 @@ Quái mạnh dần theo từng đợt. Boss đầu tiên ra ở đợt 5.
 
 ### Độ khó
 
-| Độ khó | Máu | Mỗi đợt | Boss đầu tiên |
-| --- | --- | --- | --- |
-| 🌸 Thử | 300 | 60 giây | 4:00 |
-| ⭐ Bình Thường | 200 | 40 giây | 2:40 |
-| 💕 Gắn Kết | 150 | 35 giây | 2:20 |
-| 🔥 Plus | 120 | 30 giây | 2:00 |
-| ⚡ Pro | 100 | 25 giây | 1:40 |
-| 💀 ProMax | 80 | 20 giây | 1:20 |
-| 👹 Ác Quỷ | 60 | 15 giây | 1:00 |
+| Độ khó         | Máu | Mỗi đợt | Boss đầu tiên |
+| -------------- | --- | ------- | ------------- |
+| 🌸 Thử         | 300 | 60 giây | 4:00          |
+| ⭐ Bình Thường | 200 | 40 giây | 2:40          |
+| 💕 Gắn Kết     | 150 | 35 giây | 2:20          |
+| 🔥 Plus        | 120 | 30 giây | 2:00          |
+| ⚡ Pro         | 100 | 25 giây | 1:40          |
+| 💀 ProMax      | 80  | 20 giây | 1:20          |
+| 👹 Ác Quỷ      | 60  | 15 giây | 1:00          |
 
 Độ khó cao hơn còn làm quái trâu hơn, nhanh hơn và ra dày hơn. Game nhớ đợt cao nhất bạn đạt được ở từng độ khó.
 
@@ -97,14 +97,14 @@ npm run dev
 
 Sau đó mở http://localhost:5173.
 
-| Lệnh | Việc |
-| --- | --- |
-| `npm run dev` | Chạy bản phát triển |
-| `npm run dev:phone` | Như trên, và cho điện thoại cùng Wi-Fi mở qua địa chỉ "Network" được in ra |
-| `npm run build` | Kiểm tra kiểu và tạo bản phát hành trong `dist/` |
-| `npm run preview` | Xem thử bản trong `dist/` |
-| `npm run lint` | Kiểm tra mã bằng ESLint |
-| `npm test` | Mở game trong trình duyệt và tự chơi thử, trên khung máy tính và điện thoại. Lần đầu cần chạy `npx playwright install chromium` |
+| Lệnh                | Việc                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`       | Chạy bản phát triển                                                                                                             |
+| `npm run dev:phone` | Như trên, và cho điện thoại cùng Wi-Fi mở qua địa chỉ "Network" được in ra                                                      |
+| `npm run build`     | Kiểm tra kiểu và tạo bản phát hành trong `dist/`                                                                                |
+| `npm run preview`   | Xem thử bản trong `dist/`                                                                                                       |
+| `npm run lint`      | Kiểm tra mã bằng ESLint                                                                                                         |
+| `npm test`          | Mở game trong trình duyệt và tự chơi thử, trên khung máy tính và điện thoại. Lần đầu cần chạy `npx playwright install chromium` |
 
 ### App trong thư mục `mobile/` (không bắt buộc)
 
@@ -126,15 +126,15 @@ Pages chỉ cần bật một lần: vào **Settings > Pages**, chọn **Deploy 
 
 Game dùng [Phaser 3](https://phaser.io) cho trận đấu, React và Tailwind CSS cho giao diện, Zustand để giữ trạng thái, TypeScript và Vite để build.
 
-| Thư mục | Nội dung |
-| --- | --- |
-| `src/game/scenes` | Các màn của Phaser |
-| `src/game/entities` | Nhân vật, quái, dây, đạn, xu |
-| `src/game/systems` | Luật chơi: đánh, đợt quái, lên cấp, điều khiển, camera |
-| `src/game/state` | Trạng thái và độ khó (`difficultyConfig.ts`) |
-| `src/gift` | Món quà: đóng gói vào link, ảnh gương mặt, tiến độ của người nhận |
-| `src/ui` | Menu, thanh máu, lên cấp, tạm dừng, tùy chỉnh, cần cảm ứng |
-| `public/assets` | Hình vẽ mặc định |
-| `specs` | Mục tiêu và thiết kế ban đầu |
+| Thư mục             | Nội dung                                                          |
+| ------------------- | ----------------------------------------------------------------- |
+| `src/game/scenes`   | Các màn của Phaser                                                |
+| `src/game/entities` | Nhân vật, quái, dây, đạn, xu                                      |
+| `src/game/systems`  | Luật chơi: đánh, đợt quái, lên cấp, điều khiển, camera            |
+| `src/game/state`    | Trạng thái và độ khó (`difficultyConfig.ts`)                      |
+| `src/gift`          | Món quà: đóng gói vào link, ảnh gương mặt, tiến độ của người nhận |
+| `src/ui`            | Menu, thanh máu, lên cấp, tạm dừng, tùy chỉnh, cần cảm ứng        |
+| `public/assets`     | Hình vẽ mặc định                                                  |
+| `specs`             | Mục tiêu và thiết kế ban đầu                                      |
 
 Vài chỗ game cố ý khác với `specs`: thời gian mỗi đợt và lúc boss xuất hiện thay đổi theo độ khó, quái đuổi người gần nhất, và camera trên điện thoại đi theo hai nhân vật.

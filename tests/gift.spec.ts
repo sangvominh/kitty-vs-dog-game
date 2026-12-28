@@ -182,3 +182,41 @@ test('a gift made before gifts had a scenery still opens', async ({ page }) => {
   await openEnvelope(receiver);
   await expect(receiver.getByText('Hai', { exact: true })).toBeVisible();
 });
+
+test('even a pair that never moves gets to the letter', async ({ page }) => {
+  const receiver = await openElsewhere(page, await makeGift(page));
+  await takeOverMatches(receiver);
+  await openEnvelope(receiver);
+  await receiver.getByRole('button', { name: 'Cùng chơi' }).click();
+
+  let losses = 0;
+  for (;;) {
+    await matchReady(receiver);
+    const state = await receiver.evaluate(async (path) => {
+      const { useGameStore } = await import(/* @vite-ignore */ path);
+      const scene = window.scene!;
+      for (let i = 0; i < 60 * 600; i++) {
+        const store = useGameStore.getState();
+        if (store.gameState === 'level-up') {
+          store.setSelectedUpgrade('damage');
+          scene.levelUpSystem.update();
+        } else if (store.gameState === 'gift-note') {
+          store.setGameState('playing');
+        } else if (store.gameState !== 'playing') {
+          break;
+        }
+        scene.step();
+      }
+      const { gameState, restart } = useGameStore.getState();
+      if (gameState === 'game-over') {
+        window.scene = undefined;
+        restart();
+      }
+      return gameState as string;
+    }, STORE);
+    if (state === 'gift-letter') break;
+    expect(state).toBe('game-over');
+    expect(++losses).toBeLessThan(6);
+  }
+  console.log(`letter reached after ${losses} losses`);
+});

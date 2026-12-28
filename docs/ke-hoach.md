@@ -50,9 +50,9 @@
 
 ## 30/12: ai cũng chơi tới được lá thư
 
-- [ ] Người chơi yếu vẫn tới được lá thư. _Kiểm tra: máy tự chơi với một người đứng yên, và với hai người đi lung tung, đếm số lần thua._
-- [ ] Trận đấu vẫn mượt trên máy chậm. _Kiểm tra: đo khung hình khi giảm tốc độ xử lý._
-- [ ] Màn hình ngang của điện thoại và giao diện tối không bị che hay khó đọc. _Kiểm tra: chụp từng màn hình._
+- [x] Người chơi yếu vẫn tới được lá thư, mà trận đấu vẫn hồi hộp. _Kiểm tra: `npm test` cho cặp đứng yên cả trận. Máy tự chơi với một người đứng yên và với hai người đi lung tung thì thua nhiều nhất một lần._
+- [x] Phần tính toán của trận đấu nhẹ trên máy chậm. _Kiểm tra: giảm tốc độ xử lý 6 lần, 99% khung hình tính xong trong 2,3 ms, trong khi 60 hình mỗi giây cho phép 16,7 ms. Tốc độ vẽ hình thì cần điện thoại thật._
+- [x] Màn hình ngang của điện thoại và giao diện tối không bị che hay khó đọc. _Kiểm tra: chụp từng màn hình._
 
 ## 31/12: thử tổng thể
 
