@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Player } from '../entities/Player';
 import type { Tether } from '../entities/Tether';
+import { playSound } from '../audio/gameAudio';
 import { useGameStore, type UpgradeType } from '../state/gameStore';
 import { useSettingsStore } from '../../lib/settingsStore';
 import { coinsToFinishLevel, getDifficulty } from '../state/difficultyConfig';
@@ -84,6 +85,7 @@ export class LevelUpSystem {
   private triggerLevelUp(): void {
     const store = useGameStore.getState();
     store.setGameState('level-up');
+    playSound('levelUp');
   }
 
   /** The pair levels up together, so every upgrade counts for both players. */

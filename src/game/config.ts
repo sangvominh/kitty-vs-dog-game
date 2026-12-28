@@ -13,6 +13,8 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
   render: { powerPreference: 'high-performance' },
   // TouchControls handles touches, so Phaser does not need to listen for them
   input: { mouse: false, touch: false },
+  // gameAudio makes the sounds, so Phaser does not need an audio context of its own
+  audio: { noAudio: true },
   physics: {
     default: 'matter',
     matter: {

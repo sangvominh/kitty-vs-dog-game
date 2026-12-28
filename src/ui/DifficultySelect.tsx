@@ -5,6 +5,7 @@ import {
 } from '../game/state/difficultyConfig';
 import { useSettingsStore } from '../lib/settingsStore';
 import { MenuScene } from './MenuScene';
+import { SoundToggle } from './SoundToggle';
 import { ThemeToggle } from './ThemeToggle';
 
 interface DifficultySelectProps {
@@ -109,6 +110,7 @@ export function DifficultySelect({ onPlay, onCustomize }: DifficultySelectProps)
           </div>
         </main>
       </div>
+      <SoundToggle className="absolute left-3 top-3" />
       <ThemeToggle className="absolute right-3 top-3" />
     </div>
   );
