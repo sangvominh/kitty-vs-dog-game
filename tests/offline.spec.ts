@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectPlayed } from './clock';
 import fs from 'fs';
 import http from 'http';
 import type { AddressInfo } from 'net';
@@ -101,7 +102,7 @@ test('after one visit the game opens and plays without a network', async ({ page
   await offline.goto(`${site.url}?fbclid=abc#qua`);
   expect(new URL(offline.url()).hash).toBe('#qua');
   await startButton(offline).click();
-  await expect(offline.getByText('00:02')).toBeVisible({ timeout: 20_000 });
+  await expectPlayed(offline, 2);
   const fontReady = await offline.evaluate(
     async () => (await document.fonts.load("24px 'Material Icons Round'", 'play_arrow')).length > 0,
   );

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectPlayed, matchSeconds } from './clock';
 
 declare global {
   interface Window {
@@ -45,7 +46,7 @@ test('sound starts with a tap and stops while the match is paused or hidden', as
 
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   // Wait for the clock too: a match that is still loading cannot be paused yet
-  await expect(page.getByText('00:01')).toBeVisible({ timeout: 20_000 });
+  await expectPlayed(page, 1);
   await expectAudible(page);
 
   await page.getByRole('button', { name: 'Tạm dừng' }).click();
@@ -65,19 +66,20 @@ test('the mute button silences the match and is remembered', async ({ page }) =>
   await page.goto('/');
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   // Wait for the clock too: a match that is still loading cannot be paused yet
-  await expect(page.getByText('00:01')).toBeVisible({ timeout: 20_000 });
+  await expectPlayed(page, 1);
   await expectAudible(page);
 
   await page.getByRole('button', { name: 'Tạm dừng' }).click();
   await page.getByRole('button', { name: 'Tắt tiếng' }).click();
+  const pausedAt = await matchSeconds(page);
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await expect(page.getByText('00:02')).toBeVisible({ timeout: 20_000 });
+  await expectPlayed(page, pausedAt + 1);
   expect(await loudness(page)).toBe(0);
 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Bật tiếng' })).toBeVisible();
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
-  await expect(page.getByText('00:01')).toBeVisible({ timeout: 20_000 });
+  await expectPlayed(page, 1);
   expect(await loudness(page)).toBe(0);
 
   await page.getByRole('button', { name: 'Tạm dừng' }).click();

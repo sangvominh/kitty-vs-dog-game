@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectPlayed } from './clock';
 import { autoplay, matchReady, STORE, takeOverMatches } from './drive';
 
 const AUDIO = '/src/game/audio/gameAudio.ts';
@@ -50,7 +51,7 @@ test('the menu shows a record as soon as it is set', async ({ page }) => {
     // A saved record from an earlier visit is where the menu used to stay out of date
     await page.reload();
     await page.getByRole('button', { name: 'Bắt đầu' }).click();
-    await expect(page.getByText('00:01')).toBeVisible({ timeout: 20_000 });
+    await expectPlayed(page, 1);
     await endAtWave(wave);
     await expect(page.getByText('Kỷ lục mới')).toBeVisible();
     await page.getByRole('button', { name: 'Về menu' }).click();
