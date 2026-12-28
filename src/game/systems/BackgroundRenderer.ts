@@ -10,6 +10,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 import type { BackgroundId } from '../state/backgroundStore';
 import { useBackgroundStore } from '../state/backgroundStore';
+import { getMatchBackground } from '../state/matchRules';
 import { loadBlobAsTexture } from '../scenes/BootScene';
 import { isSceneAlive } from '../visuals';
 import { BACKGROUND_PAINTERS, BRIGHT_BACKGROUNDS, paintFrame } from './backgroundPainters';
@@ -33,7 +34,7 @@ export class BackgroundRenderer {
    * Called once from a scene's create().
    */
   async render(): Promise<void> {
-    const bgId: BackgroundId = useBackgroundStore.getState().selectedBg;
+    const bgId: BackgroundId = getMatchBackground();
     if (bgId === 'custom') {
       const shown = await this.drawCustom();
       if (shown || !isSceneAlive(this.scene)) return;

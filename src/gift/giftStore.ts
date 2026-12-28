@@ -70,7 +70,7 @@ export const useGiftStore = create<GiftStore>((set, get) => {
     loadDraft: async () => {
       if (get().draftLoaded) return;
       const saved = await idbGet<Gift>(DRAFT_KEY).catch(() => undefined);
-      if (!get().draftLoaded) set({ draft: saved ?? get().draft, draftLoaded: true });
+      if (!get().draftLoaded) set({ draft: { ...get().draft, ...saved }, draftLoaded: true });
     },
 
     editDraft: (changes) => {

@@ -54,14 +54,18 @@ export function cropFace(photo: HTMLCanvasElement, x: number, y: number, side: n
   return canvas.toDataURL('image/jpeg', FACE_QUALITY).split(',')[1];
 }
 
-/** The character with the photo in place of its face, matching GiftFace in the UI */
-export async function drawCharacter(artUrl: string, photoUrl: string): Promise<HTMLCanvasElement> {
-  const [art, photo] = await Promise.all([loadImage(artUrl), loadImage(photoUrl)]);
+/** The character, with the photo if there is one in place of its face. Matches GiftFace in the UI. */
+export async function drawCharacter(
+  artUrl: string,
+  photoUrl: string | null,
+): Promise<HTMLCanvasElement> {
+  const [art, photo] = await Promise.all([loadImage(artUrl), photoUrl && loadImage(photoUrl)]);
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d')!;
   ctx.drawImage(art, 0, 0, size, size);
+  if (!photo) return canvas;
 
   const x = FACE_CIRCLE.x * size;
   const y = FACE_CIRCLE.y * size;

@@ -50,6 +50,47 @@
   --animate-pop-in: pop-in 0.25s ease-out;
   --animate-bob: bob 2.4s infinite ease-in-out;
 
+  --animate-meet-left: meet-left 0.9s 0.2s cubic-bezier(0.3, 0, 0.5, 1) both;
+  --animate-meet-right: meet-right 0.9s 0.2s cubic-bezier(0.3, 0, 0.5, 1) both;
+  --animate-float-up: float-up 1.8s ease-out both;
+
+  /* The two characters run to each other from the edges of the screen */
+  @keyframes meet-left {
+    from {
+      transform: translateX(-50vw);
+    }
+    85% {
+      transform: translateX(8%) rotate(10deg);
+    }
+    to {
+      transform: rotate(6deg);
+    }
+  }
+  @keyframes meet-right {
+    from {
+      transform: translateX(50vw);
+    }
+    85% {
+      transform: translateX(-8%) rotate(-10deg);
+    }
+    to {
+      transform: rotate(-6deg);
+    }
+  }
+  @keyframes float-up {
+    from {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+    25% {
+      opacity: 1;
+      transform: translateY(-2rem) scale(1.1);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-9rem);
+    }
+  }
   @keyframes pop-in {
     from {
       opacity: 0;
