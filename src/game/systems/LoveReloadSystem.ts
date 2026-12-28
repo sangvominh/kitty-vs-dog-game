@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Player } from '../entities/Player';
 import type { Tether } from '../entities/Tether';
 import type { DamageNumberSystem } from './DamageNumberSystem';
+import { playSound } from '../audio/gameAudio';
 import { useGameStore } from '../state/gameStore';
 import { DEPTH } from '../visuals';
 
@@ -110,6 +111,7 @@ export class LoveReloadSystem {
     this.lastHealTime = time;
     this.lastParticleTime = time;
     this.emitHearts(16);
+    playSound('hug');
   }
 
   private heal(amount: number): void {

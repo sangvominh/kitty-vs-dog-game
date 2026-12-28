@@ -24,7 +24,7 @@ export default defineConfig({
       use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium', baseURL: BUILT },
     },
     { name: 'offline', testMatch: 'offline.spec.ts' },
-    { name: 'rules', testMatch: 'match.spec.ts', use: { baseURL: SOURCE } },
+    { name: 'rules', testMatch: ['match.spec.ts', 'sound.spec.ts'], use: { baseURL: SOURCE } },
   ],
   webServer: [
     {

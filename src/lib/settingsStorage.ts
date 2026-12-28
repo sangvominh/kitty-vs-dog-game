@@ -17,7 +17,7 @@ export interface GameSettings {
   gamesPlayed: number;
   /** Best wave reached per difficulty */
   bestWaves: Partial<Record<DifficultyId, number>>;
-  /** Sound enabled flag (future-proof) */
+  /** Sound effects and music */
   soundEnabled: boolean;
   /** Sprite data source: browser cache (IndexedDB) or local-data folder */
   dataSource: DataSource;
@@ -76,6 +76,13 @@ export async function recordGameEnd(
   };
   await saveSettings(updated);
   return updated;
+}
+
+/** Save only the sound setting */
+export async function saveSoundEnabled(soundEnabled: boolean): Promise<void> {
+  const current = await loadSettings();
+  current.soundEnabled = soundEnabled;
+  await saveSettings(current);
 }
 
 /** Save only the data source setting */

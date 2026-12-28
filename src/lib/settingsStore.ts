@@ -9,7 +9,13 @@ import {
   type DifficultyId,
   type DifficultyLevel,
 } from '../game/state/difficultyConfig';
-import { loadSettings, saveDifficulty, saveDataSource, type GameSettings } from './settingsStorage';
+import {
+  loadSettings,
+  saveDifficulty,
+  saveDataSource,
+  saveSoundEnabled,
+  type GameSettings,
+} from './settingsStorage';
 import type { DataSource } from '../game/state/spriteTypes';
 
 export type MenuScreen = 'main-menu' | 'playing' | 'customizing';
@@ -23,6 +29,8 @@ interface SettingsStore {
   difficultyId: DifficultyId;
   /** Sprite data source */
   dataSource: DataSource;
+  /** Sound effects and music */
+  soundEnabled: boolean;
   /** Full settings from storage */
   settings: GameSettings | null;
 
@@ -33,6 +41,7 @@ interface SettingsStore {
   setScreen: (screen: MenuScreen) => void;
   setDifficulty: (id: DifficultyId) => void;
   setDataSource: (ds: DataSource) => void;
+  setSoundEnabled: (enabled: boolean) => void;
   loadFromStorage: () => Promise<void>;
 }
 
@@ -41,6 +50,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   screen: 'main-menu',
   difficultyId: DEFAULT_DIFFICULTY,
   dataSource: 'cache',
+  soundEnabled: true,
   settings: null,
 
   getDifficultyConfig: () => getDifficulty(get().difficultyId),
@@ -57,6 +67,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     saveDataSource(ds).catch(console.warn);
   },
 
+  setSoundEnabled: (enabled) => {
+    set({ soundEnabled: enabled });
+    saveSoundEnabled(enabled).catch(console.warn);
+  },
+
   loadFromStorage: async () => {
     try {
       const settings = await loadSettings();
@@ -64,6 +79,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         loaded: true,
         difficultyId: settings.difficulty,
         dataSource: settings.dataSource ?? 'cache',
+        soundEnabled: settings.soundEnabled,
         settings,
       });
       console.log(

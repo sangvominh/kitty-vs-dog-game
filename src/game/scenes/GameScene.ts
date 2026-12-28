@@ -16,6 +16,7 @@ import { SpriteProgressionSystem } from '../systems/SpriteProgressionSystem';
 import { LevelUpVFXSystem } from '../systems/LevelUpVFXSystem';
 import { BackgroundRenderer } from '../systems/BackgroundRenderer';
 import { EffectsSystem } from '../systems/EffectsSystem';
+import { playSound } from '../audio/gameAudio';
 import { useGameStore } from '../state/gameStore';
 import { useSettingsStore } from '../../lib/settingsStore';
 import { coinsToFinishLevel, getDifficulty } from '../state/difficultyConfig';
@@ -144,6 +145,7 @@ export class GameScene extends Phaser.Scene {
       if (boss) {
         this.bossCount++;
         this.waveSystem.setBoss(boss);
+        playSound('boss');
       }
     });
 
@@ -232,6 +234,7 @@ export class GameScene extends Phaser.Scene {
     const store = useGameStore.getState();
     store.setElapsedTime(matchClock.now);
     store.setGameState('game-over');
+    playSound('gameOver');
     this.scene.start('GameOverScene', {
       fallen: [this.kitty, this.doggo].map(({ id, x, y }) => ({ id, x, y })),
       level: store.level,

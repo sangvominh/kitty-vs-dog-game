@@ -16,6 +16,7 @@ declare global {
 const STORE = '/src/game/state/gameStore.ts';
 const SCENE = '/src/game/scenes/GameScene.ts';
 const STICKS = '/src/game/touchInput.ts';
+const AUDIO = '/src/game/audio/gameAudio.ts';
 
 /** Start a match that only moves when a test calls scene.step() */
 async function startMatch(page: Page): Promise<void> {
@@ -33,9 +34,10 @@ async function startMatch(page: Page): Promise<void> {
 test('a pair that keeps moving levels up and meets the first boss on time', async ({ page }) => {
   await startMatch(page);
   const result = await page.evaluate(
-    async ([storePath, sticksPath]) => {
+    async ([storePath, sticksPath, audioPath]) => {
       const { useGameStore } = await import(/* @vite-ignore */ storePath);
       const { touchSticks } = await import(/* @vite-ignore */ sticksPath);
+      const { lastPlayed } = await import(/* @vite-ignore */ audioPath);
       const scene = window.scene!;
       const upgrades = ['damage', 'attack-speed', 'ammo', 'speed', 'tether-length'];
       const { levelUpSystem } = scene as unknown as { levelUpSystem: { update(): void } };
@@ -70,15 +72,20 @@ test('a pair that keeps moving levels up and meets the first boss on time', asyn
       const { level, health, coins, gameState } = useGameStore.getState();
       const { kitty, doggo } = scene;
       const positions = [kitty.x, kitty.y, doggo.x, doggo.y];
-      return { bossAt, level, health, coins, gameState, finite: positions.every(Number.isFinite) };
+      const finite = positions.every(Number.isFinite);
+      const sounds: string[] = [...lastPlayed.keys()];
+      return { bossAt, level, health, coins, gameState, finite, sounds };
     },
-    [STORE, STICKS],
+    [STORE, STICKS, AUDIO],
   );
   console.log(result);
   expect(result.finite).toBe(true);
   expect(result.bossAt).toBeGreaterThan(159);
   expect(result.bossAt).toBeLessThan(161);
   expect(result.level).toBeGreaterThan(1);
+  expect(result.sounds).toEqual(
+    expect.arrayContaining(['shoot', 'swing', 'ropeHit', 'hug', 'coin', 'hurt', 'levelUp', 'boss']),
+  );
 });
 
 test('the menu shows a record as soon as it is set', async ({ page }) => {

@@ -3,6 +3,7 @@ import { useGameStore } from '../game/state/gameStore';
 import { useSettingsStore } from '../lib/settingsStore';
 import { getDifficulty } from '../game/state/difficultyConfig';
 import { formatTime } from './formatTime';
+import { SoundToggle } from './SoundToggle';
 import { ThemeToggle } from './ThemeToggle';
 
 export function PauseOverlay() {
@@ -53,6 +54,7 @@ export function PauseOverlay() {
           </>
         ) : (
           <>
+            <SoundToggle className="absolute left-3 top-3" />
             <ThemeToggle className="absolute right-3 top-3" />
             <h2 id="pause-title" className="font-display text-4xl font-bold leading-tight">
               Tạm dừng

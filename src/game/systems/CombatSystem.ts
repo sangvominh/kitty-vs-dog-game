@@ -9,6 +9,7 @@ import type { SpawnSystem } from './SpawnSystem';
 import type { DamageNumberSystem } from './DamageNumberSystem';
 import type { LoveReloadSystem } from './LoveReloadSystem';
 import type { EffectsSystem } from './EffectsSystem';
+import { playSound } from '../audio/gameAudio';
 import { AssetManifest } from '../assets/AssetManifest';
 import { COLOR, CSS } from '../visuals';
 import { useGameStore } from '../state/gameStore';
@@ -163,6 +164,7 @@ export class CombatSystem {
     const player = playerId === 'kitty' ? this.kitty : this.doggo;
     this.damageNumbers?.spawnHurt(player.x, player.y, enemy.contactDamage);
     this.effects?.playerHurt(player.x, player.y);
+    playSound('hurt');
 
     // Trigger hurt action for sprite swap
     player.setTemporaryAction('hurt', now);
@@ -214,6 +216,7 @@ export class CombatSystem {
     const store = useGameStore.getState();
     store.setCoins(store.coins + coin.value);
     this.effects?.coinPickup(coin.sprite.x, coin.sprite.y);
+    playSound('coin');
     coin.deactivate();
   }
 
@@ -231,6 +234,7 @@ export class CombatSystem {
       AssetManifest[`enemy-${enemy.type}`].color,
       enemy.type === 'ex-lover',
     );
+    if (enemy.type === 'ex-lover') playSound('bossDefeated');
 
     // Deactivate enemy
     enemy.deactivate();
@@ -330,6 +334,7 @@ export class CombatSystem {
         // Show clothesline damage number
         this.damageNumbers?.spawn(enemy.x, enemy.y, this.tether.clotheslineDamage, CSS.cream);
         this.effects?.hit(enemy.x, enemy.y, COLOR.threadLight);
+        playSound(snapped ? 'ropeSnap' : 'ropeHit');
         if (snapped) {
           const mid = this.tether.getMidpoint();
           this.effects?.ropeSnap(mid.x, mid.y);
@@ -423,11 +428,13 @@ export class CombatSystem {
     const damage = Math.floor(player.attackDamage * damageMultiplier);
 
     proj.activate(player.x, player.y, (dx / dist) * speed, (dy / dist) * speed, damage, player.id);
+    playSound('shoot');
   }
 
   private performMeleeSwing(player: Player, enemies: Enemy[], damageMultiplier: number = 1): void {
     const damage = Math.floor(player.attackDamage * damageMultiplier);
     this.effects?.meleeSwing(player.x, player.y, player.attackRange);
+    playSound('swing');
     // Virtual melee attack — distance query, no projectile body
     for (const enemy of enemies) {
       if (!enemy.active) continue;
