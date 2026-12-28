@@ -73,7 +73,7 @@ Mở link chơi trên điện thoại rồi:
 - **iPhone (Safari):** bấm Chia sẻ, chọn "Thêm vào MH chính".
 - **Android (Chrome):** bấm menu ⋮, chọn "Thêm vào màn hình chính".
 
-Game sẽ có biểu tượng riêng như một app. Bạn vẫn cần mạng để mở.
+Game sẽ có biểu tượng riêng như một app. Đã mở một lần thì lần sau không cần mạng.
 
 ## Chạy trên máy của bạn
 

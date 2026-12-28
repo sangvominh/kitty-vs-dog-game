@@ -5,6 +5,9 @@ import '@fontsource-variable/baloo-2'
 import '@fontsource-variable/plus-jakarta-sans'
 import './index.css'
 import App from './App.tsx'
+import { enableOffline } from './lib/offline.ts'
+
+enableOffline()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
