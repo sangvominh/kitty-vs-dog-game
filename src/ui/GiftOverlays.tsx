@@ -186,8 +186,8 @@ export function GiftLostOverlay() {
           Suýt nữa thôi!
         </h2>
         <p className="mt-2 mb-5">
-          Hai bạn chơi tiếp ngay từ chặng {stage}, lần này có thêm máu. Nhớ chạm vào nhau để hồi máu
-          nhé.
+          Hai bạn chơi tiếp ngay từ chặng {stage}, lần này nhiều máu hơn và ít quái hơn. Nhớ chạm
+          vào nhau để hồi máu nhé.
         </p>
         <div className="grid gap-3">
           <button
