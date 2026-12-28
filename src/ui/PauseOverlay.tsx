@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useGameStore } from '../game/state/gameStore';
-import { useSettingsStore } from '../lib/settingsStore';
-import { getDifficulty } from '../game/state/difficultyConfig';
+import { getMatchRules } from '../game/state/matchRules';
+import { useGiftStore } from '../gift/giftStore';
+import { leaveMatch } from './leaveMatch';
 import { formatTime } from './formatTime';
 import { SoundToggle } from './SoundToggle';
 import { ThemeToggle } from './ThemeToggle';
@@ -13,9 +14,9 @@ export function PauseOverlay() {
   const restart = useGameStore((s) => s.restart);
   const waveNumber = useGameStore((s) => s.waveNumber);
   const elapsedTime = useGameStore((s) => s.elapsedTime);
-  const setScreen = useSettingsStore((s) => s.setScreen);
-  const difficultyId = useSettingsStore((s) => s.difficultyId);
-  const diff = getDifficulty(difficultyId);
+  const isGift = useGiftStore((s) => s.active !== null);
+  const rules = getMatchRules();
+  const progress = `${isGift ? 'chặng' : 'đợt'} ${waveNumber}`;
   /** Restart and menu throw the current match away, so they ask first. */
   const [leaving, setLeaving] = useState<'restart' | 'menu' | null>(null);
 
@@ -27,11 +28,18 @@ export function PauseOverlay() {
         {leaving ? (
           <>
             <h2 id="pause-title" className="font-display text-3xl font-bold leading-tight">
-              {leaving === 'restart' ? 'Chơi lại từ đầu?' : 'Về menu chính?'}
+              {leaving === 'restart'
+                ? isGift
+                  ? 'Chơi lại chặng này?'
+                  : 'Chơi lại từ đầu?'
+                : isGift
+                  ? 'Rời trận?'
+                  : 'Về menu chính?'}
             </h2>
             <p className="mb-5 mt-2 text-sm">
-              Trận đang chơi (đợt {waveNumber}, {formatTime(elapsedTime)}) sẽ kết thúc và không được
-              lưu.
+              {isGift
+                ? `Hai bạn sẽ chơi lại từ đầu ${progress}. Các chặng đã qua vẫn được giữ.`
+                : `Trận đang chơi (${progress}, ${formatTime(elapsedTime)}) sẽ kết thúc và không được lưu.`}
             </p>
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -46,9 +54,9 @@ export function PauseOverlay() {
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => (leaving === 'restart' ? restart() : setScreen('main-menu'))}
+                onClick={() => (leaving === 'restart' ? restart() : leaveMatch())}
               >
-                {leaving === 'restart' ? 'Chơi lại' : 'Về menu'}
+                {leaving === 'restart' ? 'Chơi lại' : isGift ? 'Rời trận' : 'Về menu'}
               </button>
             </div>
           </>
@@ -60,7 +68,7 @@ export function PauseOverlay() {
               Tạm dừng
             </h2>
             <p className="mb-5 mt-1 text-sm font-semibold short:mb-3">
-              {diff.icon} {diff.name}, đợt {waveNumber}, {formatTime(elapsedTime)}
+              {rules.icon} {rules.name}, {progress}, {formatTime(elapsedTime)}
             </p>
 
             <div className="grid grid-cols-2 gap-3">
@@ -75,21 +83,23 @@ export function PauseOverlay() {
                 Tiếp tục
               </button>
               {/* Stays paused: the customize screen is drawn over the match */}
-              <button
-                type="button"
-                className="btn col-span-2"
-                onClick={() => setShowCustomize(true)}
-              >
-                <Icon name="checkroom" />
-                Trang phục
-              </button>
+              {!isGift && (
+                <button
+                  type="button"
+                  className="btn col-span-2"
+                  onClick={() => setShowCustomize(true)}
+                >
+                  <Icon name="checkroom" />
+                  Trang phục
+                </button>
+              )}
               <button type="button" className="btn px-3" onClick={() => setLeaving('restart')}>
                 <Icon name="replay" />
                 Chơi lại
               </button>
               <button type="button" className="btn px-3" onClick={() => setLeaving('menu')}>
                 <Icon name="home" />
-                Về menu
+                {isGift ? 'Rời trận' : 'Về menu'}
               </button>
             </div>
 

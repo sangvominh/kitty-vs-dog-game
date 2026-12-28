@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectPlayed, matchSeconds } from './clock';
 
 /** Everything that went wrong in the page, or was fetched from another site */
 function watch(page: Page): string[] {
@@ -31,13 +32,14 @@ test('a match starts, pauses, resumes and goes back to the menu', async ({ page 
   const problems = watch(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
-  await expect(page.getByText('00:02')).toBeVisible({ timeout: 20_000 });
+  await expectPlayed(page, 2);
 
   await page.getByRole('button', { name: 'Tạm dừng' }).click();
+  const pausedAt = await matchSeconds(page);
   const pause = page.getByRole('dialog', { name: 'Tạm dừng' });
   await pause.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(pause).toBeHidden();
-  await expect(page.getByText('00:04')).toBeVisible({ timeout: 20_000 });
+  await expectPlayed(page, pausedAt + 2);
 
   await page.getByRole('button', { name: 'Tạm dừng' }).click();
   await page.getByRole('button', { name: 'Về menu' }).click();

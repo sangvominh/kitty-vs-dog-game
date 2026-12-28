@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 
-export type GameState = 'playing' | 'paused' | 'level-up' | 'game-over';
+export type GameState =
+  'playing' | 'paused' | 'level-up' | 'game-over' | 'gift-note' | 'gift-letter';
+/** What the first match is teaching right now */
+export type TutorialStep = 'move' | 'sweep' | 'hug';
 export type UpgradeType = 'tether-length' | 'damage' | 'speed' | 'ammo' | 'attack-speed';
 
 export interface GameStore {
@@ -26,12 +29,17 @@ export interface GameStore {
   // Timer & Wave
   elapsedTime: number;
   waveNumber: number;
+  /** Match time at which the wave ends; null when it lasts until its boss falls */
+  waveEndsAt: number | null;
   setElapsedTime: (ms: number) => void;
   setWaveNumber: (n: number) => void;
+  setWaveEndsAt: (ms: number | null) => void;
 
   // Game State
   gameState: GameState;
   setGameState: (state: GameState) => void;
+
+  tutorialStep: TutorialStep | null;
 
   // Level-Up Selection
   selectedUpgrade: UpgradeType | null;
@@ -74,7 +82,9 @@ const initialState = {
   nextLevelThreshold: 10,
   elapsedTime: 0,
   waveNumber: 1,
+  waveEndsAt: null as number | null,
   gameState: 'playing' as GameState,
+  tutorialStep: null as TutorialStep | null,
   selectedUpgrade: null as UpgradeType | null,
   tetherDurability: 100,
   maxTetherDurability: 100,
@@ -94,6 +104,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setNextLevelThreshold: (n: number) => set({ nextLevelThreshold: n }),
   setElapsedTime: (ms: number) => set({ elapsedTime: ms }),
   setWaveNumber: (n: number) => set({ waveNumber: n }),
+  setWaveEndsAt: (ms: number | null) => set({ waveEndsAt: ms }),
   setGameState: (state: GameState) => set({ gameState: state }),
   setSelectedUpgrade: (u: UpgradeType | null) => set({ selectedUpgrade: u }),
   tetherDurability: 100,

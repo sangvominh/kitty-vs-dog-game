@@ -177,6 +177,29 @@ export const DIFFICULTY_LEVELS: DifficultyLevel[] = [
   },
 ];
 
+/**
+ * Rules of a gift match: gentle, because the point is to reach the letter together.
+ * Not in the list above, so it cannot be picked in the menu and has no record.
+ */
+export const GIFT_DIFFICULTY: Omit<DifficultyLevel, 'id'> = {
+  name: 'Quà tặng',
+  description: 'Chơi để mở quà',
+  icon: '🎁',
+  enemyHpMultiplier: 0.35,
+  enemySpeedMultiplier: 0.55,
+  spawnRateMultiplier: 1.4,
+  batchSizeBonus: 0,
+  playerMaxHealth: 200,
+  bossFrequency: 1,
+  coinDropMultiplier: 1.5,
+  activeCap: 20,
+  waveDuration: 40000,
+  color: '#dc2750',
+  initialSpawnDelay: 3000,
+  poolSizes: [20, 12, 1],
+  xpThresholdMultiplier: 1.0,
+};
+
 /** Get difficulty by ID */
 export function getDifficulty(id: DifficultyId): DifficultyLevel {
   return DIFFICULTY_LEVELS.find((d) => d.id === id) ?? DIFFICULTY_LEVELS[1]; // default to bình thường
@@ -186,7 +209,10 @@ export function getDifficulty(id: DifficultyId): DifficultyLevel {
  * Coins a pair needs in total to finish `level`. Coins are never spent, and each level costs
  * 10 more than the one before (10, 20, 30...), scaled by the difficulty.
  */
-export function coinsToFinishLevel(level: number, difficulty: DifficultyLevel): number {
+export function coinsToFinishLevel(
+  level: number,
+  difficulty: Pick<DifficultyLevel, 'xpThresholdMultiplier'>,
+): number {
   return Math.round(5 * level * (level + 1) * difficulty.xpThresholdMultiplier);
 }
 

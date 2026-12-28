@@ -1,14 +1,22 @@
 # Dây Tơ Hồng
 
-Game sinh tồn cho hai người chơi chung một màn hình, chạy ngay trong trình duyệt trên máy tính và điện thoại. Mèo Kitty và chó Doggo bị buộc với nhau bằng một sợi dây đỏ, cùng nhau chống lại Hóa Đơn, Deadline và Người Yêu Cũ.
+Một món quà hai người phải cùng chơi mới mở được. Bạn ghép gương mặt, lời nhắn và lá thư vào game rồi gửi link, người ấy cùng bạn chơi để mở dần. Không gửi quà thì đây vẫn là game sinh tồn cho hai người trên một màn hình, chạy ngay trong trình duyệt trên máy tính và điện thoại. Mèo Kitty và chó Doggo bị buộc với nhau bằng một sợi dây đỏ, cùng nhau chống lại Hóa Đơn, Deadline và Người Yêu Cũ.
 
 **Chơi tại: https://sangvominh.github.io/kitty-vs-dog-game/**
 
 ![Một trận đấu trên máy tính](docs/tran-dau.jpg)
 
-| Menu | Điện thoại |
-| --- | --- |
-| <img src="docs/menu.jpg" alt="Menu chọn độ khó" width="560"> | <img src="docs/dien-thoai.jpg" alt="Trận đấu trên điện thoại dọc với hai cần điều khiển" width="200"> |
+| Menu | Mở quà | Trong trận |
+| --- | --- | --- |
+| <img src="docs/menu.jpg" alt="Menu với nút Tạo quà" width="460"> | <img src="docs/mo-qua.jpg" alt="Màn hình người nhận thấy khi mở link quà" width="180"> | <img src="docs/dien-thoai.jpg" alt="Trận đấu trên điện thoại dọc với hai cần điều khiển" width="180"> |
+
+## Tạo quà cho người ấy
+
+1. Ở menu, bấm **Tạo quà**. Điền tên hai người, chọn ảnh gương mặt, viết ba lời nhắn ngắn và một lá thư.
+2. Bấm **Chơi thử** để xem trước, rồi **Gửi quà** để lấy link. Nếu app nhắn tin cắt mất link, chọn **Gửi bằng tệp**.
+3. Người ấy mở link và hai bạn cùng chơi trên một máy. Qua mỗi chặng thì đọc được một lời nhắn, hạ Người Yêu Cũ thì lá thư mở ra. Thua thì chơi tiếp từ chặng đang dở.
+
+Món quà nằm trọn trong link, ở phần sau dấu `#` mà trình duyệt không gửi lên máy chủ. Ai có link hoặc tệp thì xem được ảnh và thư.
 
 ## Cách chơi
 
@@ -124,6 +132,7 @@ Game dùng [Phaser 3](https://phaser.io) cho trận đấu, React và Tailwind C
 | `src/game/entities` | Nhân vật, quái, dây, đạn, xu |
 | `src/game/systems` | Luật chơi: đánh, đợt quái, lên cấp, điều khiển, camera |
 | `src/game/state` | Trạng thái và độ khó (`difficultyConfig.ts`) |
+| `src/gift` | Món quà: đóng gói vào link, ảnh gương mặt, tiến độ của người nhận |
 | `src/ui` | Menu, thanh máu, lên cấp, tạm dừng, tùy chỉnh, cần cảm ứng |
 | `public/assets` | Hình vẽ mặc định |
 | `specs` | Mục tiêu và thiết kế ban đầu |

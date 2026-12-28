@@ -21,23 +21,23 @@
 
 ## Chặng 1: tạo và gửi quà
 
-- [ ] Từ menu, bấm "Tạo quà", điền tên hai người, chọn ảnh gương mặt, viết thư. *Kiểm tra: làm trọn trên khung điện thoại, không cần hướng dẫn thêm.*
-- [ ] Cắt ảnh thành khuôn tròn, kéo và phóng để lấy đúng gương mặt. *Kiểm tra: ảnh dọc, ảnh ngang và ảnh lớn đều ra đúng khuôn.*
-- [ ] Xem trước quà như người nhận sẽ thấy. *Kiểm tra: bản xem trước giống bản mở từ link.*
-- [ ] Gửi bằng nút chia sẻ của điện thoại, hoặc sao chép link. *Kiểm tra: mở link ở một trình duyệt trống thì đúng tên, ảnh và thư.*
-- [ ] Bản đang soạn được giữ lại khi đóng game. *Kiểm tra: tải lại trang vẫn còn.*
+- [x] Từ menu, bấm "Tạo quà", điền tên hai người, chọn ảnh gương mặt, viết thư. *Kiểm tra: làm trọn trên khung điện thoại, không cần hướng dẫn thêm.*
+- [x] Cắt ảnh thành khuôn tròn, kéo và phóng để lấy đúng gương mặt. *Kiểm tra: ảnh dọc, ảnh ngang và ảnh lớn đều ra đúng khuôn.*
+- [x] Chơi thử món quà trước khi gửi, rồi quay lại soạn tiếp. *Kiểm tra: `npm test`.*
+- [x] Gửi bằng nút chia sẻ của điện thoại, hoặc sao chép link. *Kiểm tra: mở link ở một trình duyệt trống thì đúng tên, ảnh và thư.*
+- [x] Bản đang soạn được giữ lại khi đóng game. *Kiểm tra: tải lại trang vẫn còn.*
 
 ## Chặng 2: nhận quà và chơi
 
-- [ ] Mở link thấy ngay phong bì có tên người gửi, và một nút để mở. *Kiểm tra: mở link trên khung điện thoại.*
-- [ ] Hai người chơi mang gương mặt trong quà. *Kiểm tra: chụp màn hình trong trận.*
-- [ ] Trận đấu có đích: vài chặng ngắn, mỗi chặng mở một phần quà, thắng Người Yêu Cũ thì thư mở ra. *Kiểm tra: máy tự chơi từ đầu tới lúc đọc thư.*
-- [ ] Thua thì chơi tiếp từ chặng đang dở, nên ai cũng đọc được thư. *Kiểm tra: để thua ở từng chặng.*
-- [ ] Link hỏng hoặc bị cắt thì báo rõ và chỉ cách xin lại. *Kiểm tra: cắt bớt link rồi mở.*
+- [x] Mở link thấy ngay phong bì có tên người gửi, và một nút để mở. *Kiểm tra: mở link trên khung điện thoại.*
+- [x] Hai người chơi mang gương mặt trong quà. *Kiểm tra: chụp màn hình trong trận.*
+- [x] Trận đấu có đích: vài chặng ngắn, mỗi chặng mở một phần quà, thắng Người Yêu Cũ thì thư mở ra. *Kiểm tra: máy tự chơi từ đầu tới lúc đọc thư.*
+- [x] Thua thì chơi tiếp từ chặng đang dở, nên ai cũng đọc được thư. *Kiểm tra: để thua ở từng chặng.*
+- [x] Link hỏng hoặc bị cắt thì báo rõ và chỉ cách xin lại. *Kiểm tra: cắt bớt link rồi mở.*
 
 ## Chặng 3: chỉn chu
 
-- [ ] Hướng dẫn ngay trong trận đầu: đi, quét dây, ôm. *Kiểm tra: người chưa chơi biết làm ba việc này trong phút đầu.*
+- [x] Hướng dẫn ngay trong trận đầu: đi, quét dây, ôm. Mỗi bước chỉ tắt khi hai bạn đã làm được. *Kiểm tra: `npm test`. Người chưa chơi bao giờ có hiểu ngay không thì cần người thật thử.*
 - [x] Âm thanh và nút tắt tiếng. *Kiểm tra: `npm test`, có tiếng khi quét, ôm, nhặt xu, lên cấp; tắt được và nhớ lựa chọn.*
 - [x] Đã mở một lần thì chơi được khi mất mạng, và bản mới hiện ngay ở lần mở sau. *Kiểm tra: `npm test`, tắt máy chủ rồi mở lại game trên đường dẫn giống GitHub Pages.*
 

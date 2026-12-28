@@ -3,8 +3,8 @@ import type { Player } from '../entities/Player';
 import type { Tether } from '../entities/Tether';
 import { playSound } from '../audio/gameAudio';
 import { useGameStore, type UpgradeType } from '../state/gameStore';
-import { useSettingsStore } from '../../lib/settingsStore';
-import { coinsToFinishLevel, getDifficulty } from '../state/difficultyConfig';
+import { coinsToFinishLevel } from '../state/difficultyConfig';
+import { getMatchRules } from '../state/matchRules';
 import type { LevelUpVFXSystem } from './LevelUpVFXSystem';
 
 export class LevelUpSystem {
@@ -124,9 +124,7 @@ export class LevelUpSystem {
     // Increment level and compute new threshold (scaled by difficulty)
     const store = useGameStore.getState();
     const newLevel = store.level + 1;
-    const difficultyId = useSettingsStore.getState().difficultyId;
-    const difficulty = getDifficulty(difficultyId);
-    const newThreshold = coinsToFinishLevel(newLevel, difficulty);
+    const newThreshold = coinsToFinishLevel(newLevel, getMatchRules());
 
     store.setLevel(newLevel);
     store.setNextLevelThreshold(newThreshold);

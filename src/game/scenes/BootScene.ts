@@ -10,6 +10,9 @@ import { ENTITY_IDS, textureKeyFor, ACTION_STATES, type EntityId } from '../stat
 import { useBackgroundStore } from '../state/backgroundStore';
 import { showWholeArena } from '../systems/ArenaCamera';
 import { useSettingsStore } from '../../lib/settingsStore';
+import { drawCharacter } from '../../gift/facePhoto';
+import { faceUrl, PLAYER_IDS, type Gift } from '../../gift/giftCode';
+import { useGiftStore } from '../../gift/giftStore';
 
 /** Uploaded characters are small on screen; storing them larger only costs phones memory */
 const MAX_SPRITE_PIXELS = 256;
@@ -149,10 +152,32 @@ async function restoreLocalTextures(scene: Phaser.Scene): Promise<number> {
   return missing;
 }
 
+/** Put the photos from a gift on both players. Returns how many could not be loaded. */
+async function loadGiftFaces(scene: Phaser.Scene, gift: Gift): Promise<number> {
+  let missing = 0;
+  await Promise.all(
+    PLAYER_IDS.map(async (player) => {
+      const photo = faceUrl(gift, player);
+      if (!photo) return;
+      try {
+        const art = `${import.meta.env.BASE_URL}assets/${player}.svg`;
+        const canvas = await drawCharacter(art, photo);
+        if (isSceneAlive(scene)) scene.textures.addCanvas(textureKeyFor(player, 0, 'idle'), canvas);
+      } catch (err) {
+        missing++;
+        console.warn(`[BootScene] Failed to load the gift photo of ${player}:`, err);
+      }
+    }),
+  );
+  return missing;
+}
+
 /** Canvas text only picks up a web font that has already loaded, so wait briefly for it. */
 async function loadDisplayFont(): Promise<void> {
   const timeout = new Promise<void>((resolve) => setTimeout(resolve, 1500));
-  const load = document.fonts.load("800 22px 'Baloo 2 Variable'", 'Cấp 0123456789').then(() => undefined);
+  const load = document.fonts
+    .load("800 22px 'Baloo 2 Variable'", 'Cấp 0123456789')
+    .then(() => undefined);
   await Promise.race([load.catch(() => undefined), timeout]);
 }
 
@@ -193,8 +218,12 @@ export class BootScene extends Phaser.Scene {
       await useSettingsStore.getState().loadFromStorage();
       const dataSource = useSettingsStore.getState().dataSource;
 
+      const gift = useGiftStore.getState().active;
       let missing: number;
-      if (dataSource === 'local') {
+      if (gift) {
+        // The match looks the way the maker of the gift meant it to
+        missing = await loadGiftFaces(this, gift);
+      } else if (dataSource === 'local') {
         missing = await restoreLocalTextures(this);
         console.log('[BootScene] Custom textures loaded from local-data/');
       } else {
