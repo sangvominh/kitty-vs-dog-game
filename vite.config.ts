@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import fs from 'fs';
+import { offline } from './build-tools/offline';
 
 /**
  * Vite plugin: serve files from local-data/ at /local-data/ URL path.
@@ -54,7 +55,7 @@ function serveLocalData(): Plugin {
 export default defineConfig({
   // Relative URLs, so the build also works under a sub-path such as GitHub Pages
   base: './',
-  plugins: [react(), serveLocalData()],
+  plugins: [react(), serveLocalData(), offline()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
