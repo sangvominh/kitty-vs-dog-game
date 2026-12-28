@@ -62,15 +62,20 @@ export async function saveDifficulty(difficulty: DifficultyId): Promise<void> {
   await saveSettings(current);
 }
 
-/** Record a game completion, updating stats */
-export async function recordGameEnd(waveReached: number, difficulty: DifficultyId): Promise<void> {
+/** Record a game completion. Returns the updated settings. */
+export async function recordGameEnd(
+  waveReached: number,
+  difficulty: DifficultyId,
+): Promise<GameSettings> {
   const current = await loadSettings();
-  current.gamesPlayed++;
-  const prevBest = current.bestWaves[difficulty] ?? 0;
-  if (waveReached > prevBest) {
-    current.bestWaves[difficulty] = waveReached;
-  }
-  await saveSettings(current);
+  const best = Math.max(waveReached, current.bestWaves[difficulty] ?? 0);
+  const updated = {
+    ...current,
+    gamesPlayed: current.gamesPlayed + 1,
+    bestWaves: { ...current.bestWaves, [difficulty]: best },
+  };
+  await saveSettings(updated);
+  return updated;
 }
 
 /** Save only the data source setting */

@@ -4,8 +4,6 @@ Game sinh tồn cho hai người chơi chung một màn hình, chạy ngay trong
 
 **Chơi tại: https://sangvominh.github.io/kitty-vs-dog-game/**
 
-Nếu link báo lỗi 404 thì GitHub Pages chưa được bật, xem [Đưa game lên mạng](#đưa-game-lên-mạng).
-
 ![Một trận đấu trên máy tính](docs/tran-dau.jpg)
 
 | Menu | Điện thoại |
@@ -97,6 +95,7 @@ Sau đó mở http://localhost:5173.
 | `npm run build` | Kiểm tra kiểu và tạo bản phát hành trong `dist/` |
 | `npm run preview` | Xem thử bản trong `dist/` |
 | `npm run lint` | Kiểm tra mã bằng ESLint |
+| `npm test` | Mở game trong trình duyệt và tự chơi thử, trên khung máy tính và điện thoại. Lần đầu cần chạy `npx playwright install chromium` |
 
 ### App trong thư mục `mobile/` (không bắt buộc)
 

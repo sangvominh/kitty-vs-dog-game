@@ -1,5 +1,13 @@
 @import 'tailwindcss';
 
+/* The text fonts are imported in main.tsx. For the icons, the package's own CSS swaps in late, which would show icon names such as "play_arrow" as text */
+@font-face {
+  font-family: 'Material Icons Round';
+  font-display: block;
+  src: url('@fontsource/material-icons-round/files/material-icons-round-icons-400-normal.woff2')
+    format('woff2');
+}
+
 /* Phones held sideways: use `short:` to tighten vertical spacing */
 @custom-variant short (@media (max-height: 480px));
 
@@ -36,8 +44,8 @@
   --color-hill-far: #a5dd8b;
   --color-hill-near: #6cc36a;
 
-  --font-display: 'Baloo 2', 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: 'Baloo 2 Variable', 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
 
   --animate-pop-in: pop-in 0.25s ease-out;
   --animate-bob: bob 2.4s infinite ease-in-out;
@@ -102,8 +110,18 @@
   }
 
   .material-icons-round {
+    display: inline-block;
+    font-family: 'Material Icons Round';
     font-size: inherit;
+    font-weight: normal;
+    font-style: normal;
     line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    font-feature-settings: 'liga';
   }
 }
 
