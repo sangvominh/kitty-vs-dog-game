@@ -144,6 +144,14 @@ test('a link that was cut short says so, and a file opens instead', async ({ pag
   await expect(receiver.getByRole('button', { name: 'Mở quà' })).toBeVisible();
 });
 
+test('a browser too old to unpack a gift says so', async ({ page }) => {
+  const link = await makeGift(page);
+  await page.addInitScript(() => Reflect.deleteProperty(window, 'DecompressionStream'));
+  await page.goto('about:blank');
+  await page.goto(link);
+  await expect(page.getByRole('alert')).toContainText('cũ quá');
+});
+
 test('an unfinished gift points at what is missing, and survives a reload', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Tạo quà' }).click();

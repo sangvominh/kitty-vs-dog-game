@@ -47,6 +47,8 @@
 - [x] Hạ xong Người Yêu Cũ thì hai nhân vật chạy tới ôm nhau, rồi thư mở. _Kiểm tra: `npm test`._
 - [x] Người gửi chọn khung cảnh cho món quà. _Kiểm tra: `npm test`, máy nhận hiện đúng khung cảnh đã chọn, và link cũ vẫn mở được._
 - [x] Lưu lá thư thành ảnh để giữ lại. _Kiểm tra: `npm test`. Lưu vào thư viện ảnh trên điện thoại thật thì cần người thật thử._
+- [x] Link gửi đi có thẻ xem trước: hình phong bì và dòng "Có một món quà cho bạn". _Kiểm tra: trang trên mạng có đủ thẻ và ảnh. Zalo và Messenger hiện thẻ ra sao thì cần gửi thật._
+- [x] Tên dài, thư dài, emoji và máy quá cũ đều có cách hiện rõ ràng. _Kiểm tra: `npm test` cho máy cũ, chụp màn hình cho phần còn lại._
 
 ## 30/12: ai cũng chơi tới được lá thư
 
