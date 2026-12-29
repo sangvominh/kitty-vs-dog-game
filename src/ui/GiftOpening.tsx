@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { faceUrl, NOTE_COUNT, receiverOf } from '../gift/giftCode';
+import { faceUrl, NOTE_COUNT, OldBrowserError, receiverOf } from '../gift/giftCode';
 import { playSound } from '../game/audio/gameAudio';
 import { asksForFile } from '../gift/giftLink';
 import { useGiftStore } from '../gift/giftStore';
@@ -22,9 +22,9 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
   const { stage, finished } = useGiftStore((s) => s.progress);
   const open = useGiftStore((s) => s.open);
   const replay = useGiftStore((s) => s.replay);
-  const [problem, setProblem] = useState<'none' | 'damaged-link' | 'damaged-file' | 'needs-file'>(
-    () => (asksForFile(location.hash) ? 'needs-file' : 'none'),
-  );
+  const [problem, setProblem] = useState<
+    'none' | 'damaged-link' | 'damaged-file' | 'needs-file' | 'old-browser'
+  >(() => (asksForFile(location.hash) ? 'needs-file' : 'none'));
   const [envelope, setEnvelope] = useState<'sealed' | 'opening' | 'open'>('sealed');
   const [readingLetter, setReadingLetter] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -33,7 +33,7 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
     if (useGiftStore.getState().active || asksForFile(location.hash)) return;
     open(location.hash).catch((err) => {
       console.warn('[GiftOpening] Could not open the gift:', err);
-      setProblem('damaged-link');
+      setProblem(err instanceof OldBrowserError ? 'old-browser' : 'damaged-link');
     });
   }, [open]);
 
@@ -47,8 +47,8 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
     if (!file) return;
     try {
       await open(await file.text());
-    } catch {
-      setProblem('damaged-file');
+    } catch (err) {
+      setProblem(err instanceof OldBrowserError ? 'old-browser' : 'damaged-file');
     }
   };
 
@@ -162,26 +162,32 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
             'Chọn tệp qua-day-to-hong.txt mà người ấy gửi cho bạn. Bạn cần lưu tệp về máy trước.'}
           {problem === 'damaged-link' &&
             'Link bị thiếu một đoạn, thường là do app nhắn tin cắt bớt. Bạn nhờ người gửi bấm "Gửi bằng tệp", rồi chọn tệp đó ở đây.'}
+          {problem === 'old-browser' &&
+            'Trình duyệt trên máy này cũ quá nên không mở được quà. Bạn cập nhật máy, hoặc mở link này trên một máy mới hơn nhé.'}
           {problem === 'damaged-file' &&
             'Tệp này không chứa món quà nào, hoặc đã bị hỏng. Bạn chọn lại, hoặc nhờ người gửi gửi lại tệp.'}
         </p>
-        <button
-          type="button"
-          className="btn btn-primary w-full"
-          onClick={() => fileInput.current?.click()}
-        >
-          <Icon name="attach_file" />
-          Chọn tệp quà
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          className="hidden"
-          onChange={(e) => {
-            openFile(e.target.files?.[0]);
-            e.target.value = '';
-          }}
-        />
+        {problem !== 'old-browser' && (
+          <>
+            <button
+              type="button"
+              className="btn btn-primary w-full"
+              onClick={() => fileInput.current?.click()}
+            >
+              <Icon name="attach_file" />
+              Chọn tệp quà
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              className="hidden"
+              onChange={(e) => {
+                openFile(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+          </>
+        )}
       </div>
     );
   }

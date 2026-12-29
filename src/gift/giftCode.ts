@@ -62,6 +62,9 @@ export async function encodeGift(gift: Gift): Promise<string> {
   return DEFLATED + toBase64Url(packed);
 }
 
+/** The gift may be fine, but this browser cannot unpack it (Safari before 16.4) */
+export class OldBrowserError extends Error {}
+
 /** Throws if the code is damaged, for example cut short by a chat app. */
 export async function decodeGift(code: string): Promise<Gift> {
   if (code.length > MAX_CODE_LENGTH) throw new Error('Gift code too long');
@@ -70,6 +73,7 @@ export async function decodeGift(code: string): Promise<Gift> {
   if (code[0] === PLAIN) {
     json = bytes;
   } else if (code[0] === DEFLATED) {
+    if (typeof DecompressionStream === 'undefined') throw new OldBrowserError();
     // "deflate" ends with a checksum, so a damaged code fails here
     json = await readAll(
       new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')),
