@@ -152,6 +152,28 @@ test('a browser too old to unpack a gift says so', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('cũ quá');
 });
 
+test('two fingers zoom the photo', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Tạo quà' }).click();
+  await page.locator('input[data-player=kitty]').setInputFiles('docs/menu.jpg');
+  const box = (await page.getByLabel('Ảnh đang canh').boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const fingers = (apart: number) => [
+    { x: x - apart, y, id: 1 },
+    { x: x + apart, y, id: 2 },
+  ];
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(30) });
+  for (const apart of [40, 50, 60]) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(apart) });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const zoom = Number(await page.getByLabel('Phóng to').inputValue());
+  expect(zoom).toBeGreaterThan(1.7);
+  expect(zoom).toBeLessThan(2.3);
+});
+
 test('an unfinished gift points at what is missing, and survives a reload', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Tạo quà' }).click();
