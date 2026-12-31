@@ -69,7 +69,7 @@
 - [x] Chọn dịp tặng: năm mới, sinh nhật, Valentine, kỷ niệm. Phong bì và lời chúc đổi theo. _Kiểm tra: `npm test`, chụp từng phong bì._
 - [x] Người gửi đặt tên cho trùm cuối. _Kiểm tra: `npm test`._
 - [x] Nhạc nhẹ khi hiện phong bì và khi đọc thư. _Kiểm tra: `npm test`. Nghe hay không thì cần người thật._
-- [ ] Thử tổng thể trên bản đang chạy.
+- [x] Thử tổng thể trên bản đang chạy. _Kết quả: máy chơi một mình tới lá thư trên khung iPhone 13 (4 phút, thua một lần) và máy tính (3 phút 42 giây, không thua), không có lỗi nào hiện ra._
 
 ## Chưa thử được
 
