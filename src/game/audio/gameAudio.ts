@@ -5,19 +5,22 @@
  * audio context is suspended while the match is paused, the page is hidden or sound is off.
  */
 import { useSettingsStore } from '../../lib/settingsStore';
+import { useGiftStore } from '../../gift/giftStore';
 import { useGameStore } from '../state/gameStore';
-import { startMusic } from './music';
+import { startMusic, TUNES, type TuneName } from './music';
 import { SOUNDS, type SoundName } from './sounds';
 
 const MUSIC_VOLUME = 0.5;
 /** While the match waits for the player to read something */
 const MUSIC_VOLUME_SOFT = 0.2;
+const MUSIC_BOX_VOLUME = 0.4;
 /** A crowd hit at once makes one sound, not a wall of noise */
 const MIN_GAP = 0.07; // seconds
 
 let context: AudioContext | null = null;
 let output: AudioNode | null = null;
 let music: ReturnType<typeof startMusic> | null = null;
+let musicTune: TuneName | null = null;
 let musicVolume = 0;
 let interacted = false;
 let wasAudible = false;
@@ -31,12 +34,18 @@ function mayBeHeard(): boolean {
   return interacted && loaded && soundEnabled && !paused && !document.hidden;
 }
 
-function wantedMusicVolume(): number {
-  if (useSettingsStore.getState().screen !== 'playing') return 0;
+function wantedMusic(): { tune: TuneName | null; volume: number } {
+  const { screen } = useSettingsStore.getState();
   const { gameState } = useGameStore.getState();
-  if (gameState === 'game-over') return 0;
+  const silence = { tune: null, volume: 0 };
+  const musicBox = { tune: 'musicBox', volume: MUSIC_BOX_VOLUME } as const;
+  // From the envelope until the match starts, but not over a link that failed to open
+  if (screen === 'gift-opening') return useGiftStore.getState().active ? musicBox : silence;
+  if (screen !== 'playing' || gameState === 'game-over') return silence;
+  if (gameState === 'gift-letter') return musicBox;
   // A paused match is silent already; keeping its volume lets the tune go on where it stopped
-  return gameState === 'playing' || gameState === 'paused' ? MUSIC_VOLUME : MUSIC_VOLUME_SOFT;
+  const loud = gameState === 'playing' || gameState === 'paused';
+  return { tune: 'match', volume: loud ? MUSIC_VOLUME : MUSIC_VOLUME_SOFT };
 }
 
 /**
@@ -62,16 +71,14 @@ function sync(retry = false): void {
     if (!audible && context.state === 'running') context.suspend().catch(() => {});
   }
 
-  const volume = wantedMusicVolume();
-  if (volume === musicVolume) return;
-  musicVolume = volume;
-  if (volume === 0) {
+  const { tune, volume } = wantedMusic();
+  if (tune !== musicTune) {
     music?.stop();
-    music = null;
-  } else {
-    music ??= startMusic(output!);
-    music.setVolume(volume);
-  }
+    music = tune && startMusic(output!, TUNES[tune]);
+    musicTune = tune;
+  } else if (volume === musicVolume) return;
+  musicVolume = volume;
+  music?.setVolume(volume);
 }
 
 /** Play a sound now, or do nothing if the game is silent */
@@ -95,4 +102,5 @@ export function initAudio(): void {
   document.addEventListener('visibilitychange', () => sync());
   useGameStore.subscribe(() => sync());
   useSettingsStore.subscribe(() => sync());
+  useGiftStore.subscribe(() => sync());
 }

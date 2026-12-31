@@ -10,6 +10,7 @@ import { Icon } from './Icon';
 import { KeepLetterButton } from './KeepLetterButton';
 import { MenuScene } from './MenuScene';
 import { Couple } from './PlayerCard';
+import { SoundToggle } from './SoundToggle';
 
 interface GiftOpeningProps {
   onPlay: () => void;
@@ -97,7 +98,7 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
             occasion={occasion}
             isOpening={envelope === 'opening'}
             onOpen={() => {
-              playSound('hug');
+              playSound('openEnvelope');
               setEnvelope('opening');
             }}
           />
@@ -234,6 +235,7 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
             </button>
           )}
         </main>
+        {gift && !readingLetter && <SoundToggle className="absolute left-3 top-3" />}
       </div>
     </div>
   );

@@ -69,7 +69,7 @@ Quái mạnh dần theo từng đợt. Boss đầu tiên ra ở đợt 5.
 ## Tùy chỉnh
 
 - **Giao diện:** sáng hoặc tối, đổi bằng nút ở góc menu hoặc trong màn hình tạm dừng.
-- **Âm thanh:** nhạc nền và tiếng động, tắt hoặc bật bằng nút loa ở góc menu hoặc trong màn hình tạm dừng. Game nhớ lựa chọn này.
+- **Âm thanh:** nhạc nền trong trận, nhạc hộp khi mở quà và đọc thư, và tiếng động, tắt hoặc bật bằng nút loa ở góc menu, màn hình mở quà, lá thư hoặc màn hình tạm dừng. Game nhớ lựa chọn này.
 - **Nhân vật:** thay ảnh của Kitty, Doggo, Hóa Đơn, Deadline và Boss bằng ảnh của bạn (PNG, JPG, WebP, GIF, tối đa 5 MB). Mỗi nhân vật có thể có nhiều bộ ảnh, đổi dần khi lên cấp hoặc qua các đợt.
 - **Phông nền:** sáu phông có sẵn, hoặc một ảnh của bạn (tối đa 10 MB).
 
