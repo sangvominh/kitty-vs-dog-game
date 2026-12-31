@@ -59,11 +59,13 @@
 
 ## 31/12: thử tổng thể
 
-- [ ] Tạo quà, gửi, mở và chơi đến hết trên máy tính và khung điện thoại, giao diện sáng và tối.
-- [ ] Chỉ sửa lỗi, không thêm tính năng.
-- [ ] Cập nhật README và viết hướng dẫn trải nghiệm ngắn.
+- [x] Tạo quà có hai ảnh, gửi, mở và chơi đến hết trên bản đang chạy: khung iPhone 13 giao diện sáng, máy tính giao diện tối. _Kết quả: cả hai tới được lá thư sau khoảng 4 phút, thua một lần, không có lỗi nào hiện ra. Hai người chơi do máy điều khiển._
+- [x] Chỉ sửa lỗi, không thêm tính năng. _Kết quả: không thấy lỗi mới._
+- [x] README đúng với bản hiện tại, có hướng dẫn tạo quà ngắn.
 
 ## Chưa thử được
 
-- Điện thoại thật và hai người thật cùng chơi.
-- Gửi link qua Zalo và Messenger thật. Hai app này có thể cắt link dài, nên quà cần nhỏ và luôn có cách gửi bằng tệp.
+- Điện thoại thật, Safari thật và hai người thật cùng chơi. Độ mượt, độ khó và độ dễ hiểu mới chỉ được đo bằng máy.
+- Gửi link qua Zalo và Messenger thật, gồm cả thẻ xem trước. Hai app này có thể cắt link dài, nên luôn có cách gửi bằng tệp.
+- Lưu ảnh lá thư vào thư viện ảnh của điện thoại thật.
+- Nghe thử âm thanh bằng tai người.
