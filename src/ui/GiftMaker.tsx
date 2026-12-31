@@ -122,7 +122,7 @@ export function GiftMaker({ onPreview, onClose }: GiftMakerProps) {
                     >
                       <Icon name={icon} className="text-lg" />
                     </span>
-                    {name}
+                    <span>{name}</span>
                   </label>
                 ))}
               </div>

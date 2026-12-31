@@ -68,7 +68,7 @@
 - [x] Mở quà một mình: nhân vật của người gửi tự đi cùng, quét quái và tới ôm khi cần. _Kiểm tra: `npm test`, người nhận đi lung tung vẫn tới được lá thư._
 - [x] Chọn dịp tặng: năm mới, sinh nhật, Valentine, kỷ niệm. Phong bì và lời chúc đổi theo. _Kiểm tra: `npm test`, chụp từng phong bì._
 - [x] Người gửi đặt tên cho trùm cuối. _Kiểm tra: `npm test`._
-- [ ] Nhạc nhẹ khi hiện phong bì và khi đọc thư. _Kiểm tra: `npm test`. Nghe hay không thì cần người thật._
+- [x] Nhạc nhẹ khi hiện phong bì và khi đọc thư. _Kiểm tra: `npm test`. Nghe hay không thì cần người thật._
 - [ ] Thử tổng thể trên bản đang chạy.
 
 ## Chưa thử được
