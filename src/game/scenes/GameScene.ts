@@ -6,6 +6,7 @@ import { Player } from '../entities/Player';
 import { Tether } from '../entities/Tether';
 import { ArenaCamera } from '../systems/ArenaCamera';
 import { InputSystem } from '../systems/InputSystem';
+import { CompanionSystem } from '../systems/CompanionSystem';
 import { SpawnSystem } from '../systems/SpawnSystem';
 import { CombatSystem } from '../systems/CombatSystem';
 import { LoveReloadSystem } from '../systems/LoveReloadSystem';
@@ -97,6 +98,18 @@ export class GameScene extends Phaser.Scene {
 
     // Create spawn system
     this.spawnSystem = new SpawnSystem(this, this.kitty, this.doggo);
+
+    const { companion } = useGiftStore.getState();
+    if (companion) {
+      const [self, partner] =
+        companion === 'kitty' ? [this.kitty, this.doggo] : [this.doggo, this.kitty];
+      this.inputSystem.companion = new CompanionSystem(
+        self,
+        partner,
+        this.tether,
+        this.spawnSystem,
+      );
+    }
 
     // Create combat system
     this.combatSystem = new CombatSystem(this, this.kitty, this.doggo, this.tether);

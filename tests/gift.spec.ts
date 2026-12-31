@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { autoplay, matchReady, STORE, takeOverMatches } from './drive';
+import { autoplay, matchReady, STICKS, STORE, takeOverMatches } from './drive';
 
 // Whole matches are simulated here, which takes a while without a graphics card
 test.setTimeout(150_000);
@@ -18,6 +18,8 @@ async function makeGift(page: Page): Promise<string> {
   await page.getByText('Hoa Anh Đào').click();
   // Focusing the hidden radio button must not scroll the whole page away
   await expect(page.getByRole('heading', { name: 'Tạo quà' })).toBeInViewport();
+  await page.getByText('Năm mới', { exact: true }).click();
+  await page.getByLabel('Trùm cuối tên gì?').fill('Khoảng Cách');
   await page.getByLabel('Chặng 1').fill('Lời thứ nhất');
   await page.getByLabel('Chặng 3').fill('Lời thứ ba');
   await page.getByLabel('Lá thư cuối').fill(LETTER);
@@ -46,7 +48,7 @@ test('a gift travels in its link, and is played stage by stage up to the letter'
 
   const receiver = await openElsewhere(page, link);
   await expect(receiver.getByRole('heading', { level: 1 })).toHaveText(
-    'Người gửi gửi Người nhận một món quà',
+    /^Chúc mừng năm mới!\s*Người gửi gửi Người nhận một món quà$/,
   );
   await openEnvelope(receiver);
   await expect(receiver.locator('img[src^="data:image/jpeg"]')).toHaveCount(1);
@@ -118,9 +120,9 @@ test('losing to the boss brings the pair back to the boss', async ({ page }) => 
     const { useGiftStore } = await import(/* @vite-ignore */ path);
     useGiftStore.getState().reachStage(4);
   });
-  await receiver.getByRole('button', { name: 'Chơi tiếp chặng 4' }).click();
+  await receiver.getByRole('button', { name: 'Cùng chơi' }).click();
   await matchReady(receiver);
-  await expect(receiver.getByText('Hạ Người Yêu Cũ!')).toBeVisible();
+  await expect(receiver.getByText('Hạ Khoảng Cách!')).toBeVisible();
   expect((await autoplay(receiver, { maxSeconds: 5, stopAtBoss: true })).bossActive).toBe(true);
   // With no levels gained in earlier stages, the boss must still be beatable
   expect((await autoplay(receiver, { maxSeconds: 400 })).state).toBe('gift-letter');
@@ -249,4 +251,54 @@ test('even a pair that never moves gets to the letter', async ({ page }) => {
     expect(++losses).toBeLessThan(6);
   }
   console.log(`letter reached after ${losses} losses`);
+});
+
+test('someone far away plays alone, with the sender walking along', async ({ page }) => {
+  const receiver = await openElsewhere(page, await makeGift(page));
+  await takeOverMatches(receiver);
+  await openEnvelope(receiver);
+  await receiver.getByRole('button', { name: 'Chơi một mình' }).click();
+  await matchReady(receiver);
+  await expect(receiver.getByText('Người gửi tự đi cùng')).toBeVisible();
+  await expect(receiver.locator('[data-stick]')).toHaveCount(1);
+
+  // The receiver walks around at random; the companion has to do its share
+  let losses = 0;
+  for (;;) {
+    await matchReady(receiver);
+    const state = await receiver.evaluate(
+      async ([storePath, sticksPath]) => {
+        const { useGameStore } = await import(/* @vite-ignore */ storePath);
+        const { touchSticks } = await import(/* @vite-ignore */ sticksPath);
+        const scene = window.scene!;
+        for (let i = 0; i < 60 * 600; i++) {
+          const store = useGameStore.getState();
+          if (store.gameState === 'level-up') {
+            store.setSelectedUpgrade('damage');
+            scene.levelUpSystem.update();
+          } else if (store.gameState === 'gift-note') {
+            store.setGameState('playing');
+          } else if (store.gameState !== 'playing') {
+            break;
+          }
+          if (i % 80 === 0) {
+            const angle = Math.random() * 2 * Math.PI;
+            Object.assign(touchSticks.doggo, { x: Math.cos(angle), y: Math.sin(angle) });
+          }
+          scene.step();
+        }
+        const { gameState, restart } = useGameStore.getState();
+        if (gameState === 'game-over') {
+          window.scene = undefined;
+          restart();
+        }
+        return gameState as string;
+      },
+      [STORE, STICKS] as const,
+    );
+    if (state === 'gift-letter') break;
+    expect(state).toBe('game-over');
+    expect(++losses).toBeLessThan(5);
+  }
+  console.log(`alone: letter reached after ${losses} losses`);
 });

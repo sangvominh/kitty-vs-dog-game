@@ -18,17 +18,21 @@ const STICKS = {
   },
 } as const;
 
-/** Two thumbsticks: the left half of the screen moves Kitty, the right half moves Doggo. */
+/**
+ * Two thumbsticks: the left half of the screen moves Kitty, the right half moves Doggo. For
+ * somebody playing alone, one stick on the whole screen.
+ */
 export function TouchControls() {
+  const companion = useGiftStore((s) => s.companion);
   return (
     <div className="absolute inset-0 touch-none select-none [-webkit-touch-callout:none]">
-      <Stick player="kitty" />
-      <Stick player="doggo" />
+      {companion !== 'kitty' && <Stick player="kitty" isAlone={companion !== null} />}
+      {companion !== 'doggo' && <Stick player="doggo" isAlone={companion !== null} />}
     </div>
   );
 }
 
-function Stick({ player }: { player: PlayerId }) {
+function Stick({ player, isAlone }: { player: PlayerId; isAlone: boolean }) {
   const { name, side, rest, color } = STICKS[player];
   const photo = useGiftStore((s) => s.active && faceUrl(s.active, player));
   const pointerId = useRef<number | null>(null);
@@ -79,7 +83,7 @@ function Stick({ player }: { player: PlayerId }) {
     <div
       data-stick={player}
       aria-label={`Cần điều khiển ${name}`}
-      className={`absolute inset-y-0 w-1/2 ${side}`}
+      className={`absolute inset-y-0 ${isAlone ? 'w-full' : 'w-1/2'} ${side}`}
       onPointerDown={handleDown}
       onPointerMove={handleMove}
       onPointerUp={handleEnd}
@@ -90,7 +94,7 @@ function Stick({ player }: { player: PlayerId }) {
         className={`pointer-events-none absolute size-32 -translate-x-1/2 rounded-full border-3 border-ink bg-cream/35 ${
           origin
             ? '-translate-y-1/2'
-            : `left-1/2 ${rest} bottom-[calc(env(safe-area-inset-bottom)+3rem)] opacity-70 landscape:bottom-[calc(env(safe-area-inset-bottom)+1.25rem)]`
+            : `left-1/2 ${isAlone ? '' : rest} bottom-[calc(env(safe-area-inset-bottom)+3rem)] opacity-70 landscape:bottom-[calc(env(safe-area-inset-bottom)+1.25rem)]`
         }`}
         style={origin ? { left: origin.x, top: origin.y } : undefined}
       >

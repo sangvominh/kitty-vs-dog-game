@@ -1,5 +1,6 @@
 /** The letter as a picture to keep, laid out like GiftLetter in the UI. */
 import { drawCharacter } from './facePhoto';
+import { occasionOf } from './occasions';
 import { faceUrl, PLAYER_IDS, receiverOf, type Gift } from './giftCode';
 
 const WIDTH = 1080;
@@ -20,16 +21,20 @@ interface TextStyle {
   lineHeight: number;
 }
 const TITLE: TextStyle = { font: `700 64px ${DISPLAY}`, lineHeight: 76 };
+const GREETING: TextStyle = { font: `700 46px ${DISPLAY}`, lineHeight: 60 };
 const LETTER: TextStyle = { font: `400 38px ${BODY}`, lineHeight: 60 };
 const SIGNATURE: TextStyle = { font: `700 50px ${DISPLAY}`, lineHeight: 64 };
 const NOTE: TextStyle = { font: `500 32px ${BODY}`, lineHeight: 48 };
 const FOOTER: TextStyle = { font: `600 28px ${BODY}`, lineHeight: 40 };
 
 export async function drawLetter(gift: Gift): Promise<File> {
-  const text = [gift.letter, ...gift.notes, ...Object.values(gift.names)].join('');
+  const { greeting } = occasionOf(gift);
+  const text = [greeting, gift.letter, ...gift.notes, ...Object.values(gift.names)].join('');
   // Fonts come in parts, one for each script, and the page may not have needed them all yet
   await Promise.all(
-    [TITLE, LETTER, SIGNATURE, NOTE, FOOTER].map(({ font }) => document.fonts.load(font, text)),
+    [GREETING, TITLE, LETTER, SIGNATURE, NOTE, FOOTER].map(({ font }) =>
+      document.fonts.load(font, text),
+    ),
   );
   const [kitty, doggo] = await Promise.all(
     PLAYER_IDS.map((player) =>
@@ -48,7 +53,8 @@ export async function drawLetter(gift: Gift): Promise<File> {
   const signature = wrap(ctx, gift.names[gift.from], SIGNATURE, inner);
   const notes = gift.notes.filter(Boolean).map((note) => wrap(ctx, note, NOTE, inner - noteIndent));
 
-  const titleTop = MARGIN + FACE_SIZE + 24;
+  const greetingTop = MARGIN + FACE_SIZE + 24;
+  const titleTop = greetingTop + (greeting ? GREETING.lineHeight : 0);
   const boxTop = titleTop + title.length * TITLE.lineHeight + 32;
   const boxHeight = letter.length * LETTER.lineHeight + 2 * PADDING;
   const signatureTop = boxTop + boxHeight + 24;
@@ -71,6 +77,7 @@ export async function drawLetter(gift: Gift): Promise<File> {
   drawTilted(ctx, doggo, WIDTH / 2 + FACE_SIZE * 0.46, MARGIN + FACE_SIZE / 2, 0.1);
   drawHeart(ctx, WIDTH / 2, MARGIN + FACE_SIZE / 2, 88);
 
+  if (greeting) drawLines(ctx, [greeting], GREETING, WIDTH / 2, greetingTop, 'center', THREAD);
   drawLines(ctx, title, TITLE, WIDTH / 2, titleTop, 'center');
   ctx.fillStyle = CREAM_DARK;
   ctx.beginPath();
@@ -132,9 +139,10 @@ function drawLines(
   x: number,
   top: number,
   align: CanvasTextAlign,
+  color = INK,
 ): void {
   ctx.font = font;
-  ctx.fillStyle = INK;
+  ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   lines.forEach((line, i) => ctx.fillText(line, x, top + (i + 0.5) * lineHeight));

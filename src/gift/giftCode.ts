@@ -7,10 +7,12 @@ import { PRESET_BACKGROUNDS, type PresetBackgroundId } from '../game/state/backg
 
 export const PLAYER_IDS: PlayerId[] = ['kitty', 'doggo'];
 
+import { OCCASIONS, type OccasionId } from './occasions';
+
 /** Notes the match reveals one at a time, before the boss and the letter */
 export const NOTE_COUNT = 3;
 
-export const LIMITS = { name: 20, note: 120, letter: 1000 };
+export const LIMITS = { name: 20, note: 120, letter: 1000, boss: 20 };
 
 export interface Gift {
   /** Which of the two made the gift; the other one receives it */
@@ -22,6 +24,9 @@ export interface Gift {
   letter: string;
   /** Scenery of the match */
   background: PresetBackgroundId;
+  occasion: OccasionId;
+  /** Name for the boss of the last stage; empty for the usual one */
+  boss: string;
 }
 
 export function emptyGift(): Gift {
@@ -32,11 +37,17 @@ export function emptyGift(): Gift {
     notes: Array.from({ length: NOTE_COUNT }, () => ''),
     letter: '',
     background: 'sunny-meadow',
+    occasion: 'any',
+    boss: '',
   };
 }
 
 export function receiverOf(gift: Gift): PlayerId {
   return gift.from === 'kitty' ? 'doggo' : 'kitty';
+}
+
+export function bossOf(gift: Gift): string {
+  return gift.boss.trim() || 'Người Yêu Cũ';
 }
 
 export function faceUrl(gift: Gift, player: PlayerId): string | null {
@@ -95,9 +106,12 @@ function parseGift(data: unknown): Gift {
   const gift = emptyGift();
   gift.from = raw.from === 'doggo' ? 'doggo' : 'kitty';
   gift.letter = text(raw.letter, LIMITS.letter);
-  // Gifts made before 29/12/2026 have no background
+  gift.boss = text(raw.boss, LIMITS.boss);
+  // Older gifts have no background or occasion
   const background = PRESET_BACKGROUNDS.find(({ id }) => id === raw.background);
   if (background) gift.background = background.id;
+  const occasion = OCCASIONS.find(({ id }) => id === raw.occasion);
+  if (occasion) gift.occasion = occasion.id;
   gift.notes = gift.notes.map((_, i) => text(notes[i], LIMITS.note));
   for (const player of PLAYER_IDS) {
     gift.names[player] = text(names[player], LIMITS.name);

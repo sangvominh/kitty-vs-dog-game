@@ -1,12 +1,15 @@
 import Phaser from 'phaser';
 import type { Player } from '../entities/Player';
-import { touchSticks } from '../touchInput';
+import { touchSticks, type StickVector } from '../touchInput';
 import { Body } from '../matter';
+import type { CompanionSystem } from './CompanionSystem';
 
 export class InputSystem {
   private scene: Phaser.Scene;
   private kitty: Player;
   private doggo: Player;
+  /** Walks one of the two when somebody plays alone; every control then moves the other one */
+  public companion: CompanionSystem | null = null;
 
   // Key bindings
   private keyW!: Phaser.Input.Keyboard.Key;
@@ -45,30 +48,38 @@ export class InputSystem {
   }
 
   update(): void {
-    this.applyMovement(this.kitty, this.keyW, this.keyA, this.keyS, this.keyD);
-    this.applyMovement(this.doggo, this.keyUp, this.keyLeft, this.keyDown, this.keyRight);
+    const kitty = this.read(this.kitty, this.keyW, this.keyA, this.keyS, this.keyD);
+    const doggo = this.read(this.doggo, this.keyUp, this.keyLeft, this.keyDown, this.keyRight);
+    if (this.companion) {
+      const { self } = this.companion;
+      const human = self === this.kitty ? this.doggo : this.kitty;
+      this.move(human, { x: kitty.x + doggo.x, y: kitty.y + doggo.y });
+      this.move(self, this.companion.steer());
+    } else {
+      this.move(this.kitty, kitty);
+      this.move(this.doggo, doggo);
+    }
   }
 
-  private applyMovement(
+  private read(
     player: Player,
     up: Phaser.Input.Keyboard.Key,
     left: Phaser.Input.Keyboard.Key,
     down: Phaser.Input.Keyboard.Key,
     right: Phaser.Input.Keyboard.Key,
-  ): void {
-    // A gentle push on the thumbstick walks slower than a full one
-    const stick = touchSticks[player.id];
-    let vx = stick.x;
-    let vy = stick.y;
+  ): StickVector {
+    let { x, y } = touchSticks[player.id];
+    if (up.isDown) y -= 1;
+    if (down.isDown) y += 1;
+    if (left.isDown) x -= 1;
+    if (right.isDown) x += 1;
+    return { x, y };
+  }
 
-    if (up.isDown) vy -= 1;
-    if (down.isDown) vy += 1;
-    if (left.isDown) vx -= 1;
-    if (right.isDown) vx += 1;
-
-    // Diagonals, or stick and keys together, must not exceed full speed
-    const speed = player.getEffectiveSpeed() / Math.max(1, Math.hypot(vx, vy));
-
-    Body.setVelocity(player.body, { x: vx * speed, y: vy * speed });
+  private move(player: Player, { x, y }: StickVector): void {
+    // A gentle push on the thumbstick walks slower than a full one. Diagonals, or stick and
+    // keys together, must not exceed full speed.
+    const speed = player.getEffectiveSpeed() / Math.max(1, Math.hypot(x, y));
+    Body.setVelocity(player.body, { x: x * speed, y: y * speed });
   }
 }

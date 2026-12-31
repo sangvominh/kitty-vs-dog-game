@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useGameStore } from '../game/state/gameStore';
 import { coinsToFinishLevel } from '../game/state/difficultyConfig';
 import { getMatchRules } from '../game/state/matchRules';
+import { bossOf } from '../gift/giftCode';
 import { STAGE_COUNT, useGiftStore } from '../gift/giftStore';
 import { useSpriteStore } from '../game/state/spriteStore';
 import { isTouchDevice } from '../lib/device';
@@ -25,6 +26,7 @@ export function HUD() {
   const playersTouching = useGameStore((s) => s.playersTouching);
   const waveEndsAt = useGameStore((s) => s.waveEndsAt);
   const isGift = useGiftStore((s) => s.active !== null);
+  const boss = useGiftStore((s) => s.active && bossOf(s.active));
 
   // Esc or P pauses and resumes. Level-up and game-over keep their own screens.
   useEffect(() => {
@@ -137,7 +139,7 @@ export function HUD() {
             {isGift ? (
               <span className="text-sm font-bold tabular-nums">
                 {waveEndsAt === null
-                  ? 'Hạ Người Yêu Cũ!'
+                  ? `Hạ ${boss}!`
                   : `Còn ${formatTime(Math.max(0, waveEndsAt - elapsedTime))}`}
               </span>
             ) : (
@@ -188,16 +190,26 @@ function TutorialHint() {
   const step = useGameStore((s) => s.tutorialStep);
   const isPlaying = useGameStore((s) => s.gameState === 'playing');
   const names = useGiftStore((s) => s.active?.names);
+  const companion = useGiftStore((s) => s.companion);
   if (!step || !isPlaying) return null;
 
   const kitty = names?.kitty || 'Kitty';
   const doggo = names?.doggo || 'Doggo';
-  const hints = {
+  const [me, partner] = companion === 'kitty' ? [doggo, kitty] : [kitty, doggo];
+  const alone = {
     move: isTouchDevice()
-      ? `Kéo bên trái màn hình để ${kitty} đi, bên phải để ${doggo} đi.`
-      : `W A S D để ${kitty} đi, phím mũi tên để ${doggo} đi.`,
+      ? `Kéo trên màn hình để ${me} đi. ${partner} tự đi cùng.`
+      : `W A S D hoặc phím mũi tên để ${me} đi. ${partner} tự đi cùng.`,
+    hug: `Chạm vào ${partner} để ôm: đầy đạn, hồi máu, vá dây.`,
+  };
+  const hints = {
+    move: companion
+      ? alone.move
+      : isTouchDevice()
+        ? `Kéo bên trái màn hình để ${kitty} đi, bên phải để ${doggo} đi.`
+        : `W A S D để ${kitty} đi, phím mũi tên để ${doggo} đi.`,
     sweep: 'Kéo căng dây rồi quét qua quái để đánh chúng.',
-    hug: 'Chạm vào nhau để ôm: đầy đạn, hồi máu, vá dây.',
+    hug: companion ? alone.hug : 'Chạm vào nhau để ôm: đầy đạn, hồi máu, vá dây.',
   };
   return (
     <p

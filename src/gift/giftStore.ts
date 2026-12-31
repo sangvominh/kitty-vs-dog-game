@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { get as idbGet, set as idbSet } from 'idb-keyval';
+import type { PlayerId } from '../game/entities/Player';
 import { decodeGift, emptyGift, NOTE_COUNT, type Gift } from './giftCode';
 import { findCode } from './giftLink';
 
@@ -28,6 +29,8 @@ interface GiftStore {
   active: Gift | null;
   /** True while the maker tries out the draft */
   isPreview: boolean;
+  /** The character that the computer walks, when somebody plays alone */
+  companion: PlayerId | null;
   progress: Progress;
 
   loadDraft: () => Promise<void>;
@@ -36,6 +39,8 @@ interface GiftStore {
   open: (text: string) => Promise<void>;
   preview: () => void;
   close: () => void;
+  /** Alone, the sender's character comes along by itself */
+  setAlone: (alone: boolean) => void;
   reachStage: (stage: number) => void;
   recordLoss: () => void;
   finish: () => void;
@@ -65,6 +70,7 @@ export const useGiftStore = create<GiftStore>((set, get) => {
     draftLoaded: false,
     active: null,
     isPreview: false,
+    companion: null,
     progress: START,
 
     loadDraft: async () => {
@@ -85,11 +91,21 @@ export const useGiftStore = create<GiftStore>((set, get) => {
       const gift = await decodeGift(code);
       const id = hash(code);
       activeId = id;
-      set({ active: gift, isPreview: false, progress: loadProgress()[id] ?? START });
+      set({
+        active: gift,
+        isPreview: false,
+        companion: null,
+        progress: loadProgress()[id] ?? START,
+      });
     },
 
-    preview: () => set({ active: get().draft, isPreview: true, progress: START }),
-    close: () => set({ active: null, isPreview: false }),
+    // The maker tries it alone, in the place of the receiver
+    preview: () => {
+      const { draft } = get();
+      set({ active: draft, isPreview: true, companion: draft.from, progress: START });
+    },
+    close: () => set({ active: null, isPreview: false, companion: null }),
+    setAlone: (alone) => set({ companion: (alone && get().active?.from) || null }),
 
     reachStage: (stage) => saveProgress({ stage }),
     recordLoss: () => saveProgress({ losses: get().progress.losses + 1 }),
