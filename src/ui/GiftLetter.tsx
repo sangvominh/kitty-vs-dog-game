@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { faceUrl, receiverOf, type Gift } from '../gift/giftCode';
+import { occasionOf } from '../gift/occasions';
 import { GiftFace } from './GiftFace';
 import { SoundToggle } from './SoundToggle';
 
 /** The letter at the end of a gift, with the three notes that led to it. */
 export function GiftLetter({ gift, children }: { gift: Gift; children: ReactNode }) {
+  const { greeting } = occasionOf(gift);
   const notes = gift.notes.filter(Boolean);
   return (
     <article
@@ -17,6 +19,9 @@ export function GiftLetter({ gift, children }: { gift: Gift; children: ReactNode
         <span className="material-icons-round z-10 -mx-3 text-4xl text-thread">favorite</span>
         <GiftFace player="doggo" photo={faceUrl(gift, 'doggo')} className="size-20 rotate-6" />
       </div>
+      {greeting && (
+        <p className="text-center font-display text-lg font-bold text-thread">{greeting}</p>
+      )}
       <h2
         id="letter-title"
         className="text-center font-display text-2xl leading-tight font-bold wrap-anywhere"

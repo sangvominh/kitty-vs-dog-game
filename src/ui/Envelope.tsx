@@ -1,3 +1,4 @@
+import type { Occasion } from '../gift/occasions';
 import { Icon } from './Icon';
 
 /** From the tap until the letter is out of the envelope: the flap, then the letter */
@@ -5,12 +6,14 @@ export const ENVELOPE_OPENS_MS = 1300;
 
 interface EnvelopeProps {
   receiver: string;
+  occasion: Occasion;
   isOpening: boolean;
   onOpen: () => void;
 }
 
 /** A sealed envelope that opens when tapped. */
-export function Envelope({ receiver, isOpening, onOpen }: EnvelopeProps) {
+export function Envelope({ receiver, occasion, isOpening, onOpen }: EnvelopeProps) {
+  const { envelope: colors, icon } = occasion;
   /** SVG groups turn around the top edge of the envelope, where the flap is hinged */
   const hinge = { transformOrigin: '150px 90px' };
   return (
@@ -32,10 +35,11 @@ export function Envelope({ receiver, isOpening, onOpen }: EnvelopeProps) {
           {/* Flap, once it stands open behind the letter */}
           <path
             d="M12 90 L150 6 L288 90 Z"
-            className="fill-thread-dark transition-transform delay-250 duration-250 ease-out"
+            fill={colors.inside}
+            className="transition-transform delay-250 duration-250 ease-out"
             style={{ ...hinge, transform: isOpening ? 'none' : 'scaleY(0)' }}
           />
-          <rect x="12" y="90" width="276" height="180" rx="12" className="fill-thread-dark" />
+          <rect x="12" y="90" width="276" height="180" rx="12" fill={colors.inside} />
           <g
             className="transition-transform delay-500 duration-600 ease-out"
             style={{ transform: isOpening ? 'translateY(-70px)' : 'none' }}
@@ -49,22 +53,31 @@ export function Envelope({ receiver, isOpening, onOpen }: EnvelopeProps) {
           {/* Front pocket */}
           <path
             d="M12 90 L150 184 L288 90 V258 a12 12 0 0 1 -12 12 H24 a12 12 0 0 1 -12 -12 Z"
-            className="fill-kitty"
+            fill={colors.front}
           />
           {/* Flap while closed, with its seal */}
           <g
             className="transition-transform duration-250 ease-in"
             style={{ ...hinge, transform: isOpening ? 'scaleY(0)' : 'none' }}
           >
-            <path d="M14 90 H286 L160 184 Q150 191 140 184 Z" className="fill-[#ff9cc3]" />
-            <circle cx="150" cy="176" r="24" className="fill-thread" />
-            <path
-              d="M150 190c-20-14-14-26-6-26 4 0 6 3 6 5 0-2 2-5 6-5 8 0 14 12-6 26z"
-              className="fill-cream stroke-none"
-            />
+            <path d="M14 90 H286 L160 184 Q150 191 140 184 Z" fill={colors.flap} />
+            <circle cx="150" cy="176" r="24" fill={colors.seal} />
+            <text
+              x="150"
+              y="191"
+              textAnchor="middle"
+              style={{ fontSize: 30 }}
+              fill={colors.icon}
+              className="material-icons-round stroke-none"
+            >
+              {icon}
+            </text>
           </g>
         </svg>
-        <span className="absolute inset-x-6 bottom-[9%] truncate text-center font-display text-xl font-bold text-ink short:text-base">
+        <span
+          className="absolute inset-x-6 bottom-[9%] truncate text-center font-display text-xl font-bold short:text-base"
+          style={{ color: colors.text }}
+        >
           Gửi {receiver}
         </span>
       </span>

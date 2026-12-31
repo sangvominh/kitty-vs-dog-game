@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { playSound } from '../game/audio/gameAudio';
 import { useGameStore } from '../game/state/gameStore';
 import { STAGE_COUNT, useGiftStore } from '../gift/giftStore';
-import { faceUrl, type Gift } from '../gift/giftCode';
+import { bossOf, faceUrl, type Gift } from '../gift/giftCode';
 import { GiftFace } from './GiftFace';
 import { GiftLetter } from './GiftLetter';
 import { Icon } from './Icon';
@@ -43,7 +43,7 @@ export function GiftNoteOverlay() {
         )}
         <p className="mb-4 text-sm font-semibold short:mb-2">
           {nextStage === STAGE_COUNT
-            ? 'Chặng cuối: hạ Người Yêu Cũ để mở thư. Quét dây trúng thì hắn bị choáng.'
+            ? `Chặng cuối: hạ ${bossOf(gift)} để mở thư. Quét dây trúng thì trùm bị choáng.`
             : `Còn ${STAGE_COUNT - cleared} chặng nữa là tới lá thư.`}
         </p>
         <button

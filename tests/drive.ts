@@ -17,7 +17,7 @@ declare global {
 
 export const STORE = '/src/game/state/gameStore.ts';
 const SCENE = '/src/game/scenes/GameScene.ts';
-const STICKS = '/src/game/touchInput.ts';
+export const STICKS = '/src/game/touchInput.ts';
 
 /** From now on a match only moves when a test calls scene.step(). Call it before the match starts. */
 export async function takeOverMatches(page: Page): Promise<void> {

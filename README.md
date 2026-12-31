@@ -1,6 +1,6 @@
 # Dây Tơ Hồng
 
-Một món quà hai người phải cùng chơi mới mở được. Bạn ghép gương mặt, lời nhắn và lá thư vào game rồi gửi link, người ấy cùng bạn chơi để mở dần. Không gửi quà thì đây vẫn là game sinh tồn cho hai người trên một màn hình, chạy ngay trong trình duyệt trên máy tính và điện thoại. Mèo Kitty và chó Doggo bị buộc với nhau bằng một sợi dây đỏ, cùng nhau chống lại Hóa Đơn, Deadline và Người Yêu Cũ.
+Một món quà phải chơi cùng nhau mới mở được. Bạn ghép gương mặt, lời nhắn và lá thư vào game rồi gửi link, người ấy chơi để mở dần, cùng bạn hoặc cùng nhân vật của bạn. Không gửi quà thì đây vẫn là game sinh tồn cho hai người trên một màn hình, chạy ngay trong trình duyệt trên máy tính và điện thoại. Mèo Kitty và chó Doggo bị buộc với nhau bằng một sợi dây đỏ, cùng nhau chống lại Hóa Đơn, Deadline và Người Yêu Cũ.
 
 **Chơi tại: https://sangvominh.github.io/kitty-vs-dog-game/**
 
@@ -12,9 +12,9 @@ Một món quà hai người phải cùng chơi mới mở được. Bạn ghép
 
 ## Tạo quà cho người ấy
 
-1. Ở menu, bấm **Tạo quà**. Điền tên hai người, chọn ảnh gương mặt và khung cảnh, viết ba lời nhắn ngắn và một lá thư.
+1. Ở menu, bấm **Tạo quà**. Điền tên hai người, chọn ảnh gương mặt, dịp tặng và khung cảnh, viết ba lời nhắn ngắn và một lá thư.
 2. Bấm **Chơi thử** để xem trước, rồi **Gửi quà** để lấy link. Nếu app nhắn tin cắt mất link, chọn **Gửi bằng tệp**.
-3. Người ấy mở link và hai bạn cùng chơi trên một máy. Qua mỗi chặng thì đọc được một lời nhắn, hạ Người Yêu Cũ thì lá thư mở ra. Thua thì chơi tiếp từ chặng đang dở, và dễ hơn một chút. Lá thư lưu lại được thành ảnh.
+3. Người ấy mở link, rồi hai bạn cùng chơi trên một máy. Ở xa nhau thì người ấy chọn **Chơi một mình**, nhân vật của bạn tự đi cùng. Qua mỗi chặng thì đọc được một lời nhắn, hạ trùm cuối thì lá thư mở ra. Bạn đặt được tên cho trùm, bỏ trống thì là Người Yêu Cũ. Thua thì chơi tiếp từ chặng đang dở, và dễ hơn một chút. Lá thư lưu lại được thành ảnh.
 
 Món quà nằm trọn trong link, ở phần sau dấu `#` mà trình duyệt không gửi lên máy chủ. Ai có link hoặc tệp thì xem được ảnh và thư.
 

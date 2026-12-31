@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { faceUrl, NOTE_COUNT, OldBrowserError, receiverOf } from '../gift/giftCode';
+import { bossOf, faceUrl, NOTE_COUNT, OldBrowserError, receiverOf } from '../gift/giftCode';
 import { playSound } from '../game/audio/gameAudio';
 import { asksForFile } from '../gift/giftLink';
+import { occasionOf } from '../gift/occasions';
 import { useGiftStore } from '../gift/giftStore';
 import { Envelope, ENVELOPE_OPENS_MS } from './Envelope';
 import { GiftLetter } from './GiftLetter';
@@ -26,7 +27,14 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
   const [problem, setProblem] = useState<
     'none' | 'damaged-link' | 'damaged-file' | 'needs-file' | 'old-browser'
   >(() => (asksForFile(location.hash) ? 'needs-file' : 'none'));
+  /** Choosing how to play a gift once more */
+  const [replaying, setReplaying] = useState(false);
   const [envelope, setEnvelope] = useState<'sealed' | 'opening' | 'open'>('sealed');
+  const setAlone = useGiftStore((s) => s.setAlone);
+  const play = (alone: boolean) => {
+    setAlone(alone);
+    onPlay();
+  };
   const [readingLetter, setReadingLetter] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -67,10 +75,16 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
     );
   } else if (gift) {
     const receiver = gift.names[receiverOf(gift)];
+    const occasion = occasionOf(gift);
     const title = (
       <h1
         className={`text-center font-display text-3xl leading-tight font-extrabold text-balance wrap-anywhere transition-opacity sm:text-5xl short:text-2xl ${envelope === 'opening' ? 'opacity-0' : ''}`}
       >
+        {occasion.greeting && (
+          <span className="block text-xl font-bold text-stage-thread sm:text-3xl short:text-base">
+            {occasion.greeting}
+          </span>
+        )}
         {gift.names[gift.from]} gửi {receiver} một món quà
       </h1>
     );
@@ -81,6 +95,7 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
           {title}
           <Envelope
             receiver={receiver}
+            occasion={occasion}
             isOpening={envelope === 'opening'}
             onOpen={() => {
               playSound('openEnvelope');
@@ -96,7 +111,7 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
             photos={{ kitty: faceUrl(gift, 'kitty'), doggo: faceUrl(gift, 'doggo') }}
           />
           <div className="panel w-full max-w-md p-5 text-center short:max-w-2xl short:p-3">
-            {finished ? (
+            {finished && !replaying ? (
               <>
                 <p className="mb-4 font-semibold short:mb-2">Hai bạn đã mở món quà này rồi.</p>
                 <div className="grid gap-3 short:grid-cols-3">
@@ -113,7 +128,7 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
                     className="btn px-3"
                     onClick={() => {
                       replay();
-                      onPlay();
+                      setReplaying(true);
                     }}
                   >
                     <Icon name="replay" />
@@ -128,18 +143,29 @@ export function GiftOpening({ onPlay, onReply, onClose }: GiftOpeningProps) {
             ) : (
               <>
                 <p className="mb-4 short:mb-2">
-                  Món quà này phải hai người cùng mở, trên cùng một máy. Qua {NOTE_COUNT} chặng, rồi
-                  hạ Người Yêu Cũ để đọc thư.
+                  Qua {NOTE_COUNT} chặng rồi hạ {bossOf(gift)} để đọc thư. Ở xa nhau thì chơi một
+                  mình, {gift.names[gift.from]} tự đi cùng bạn.
                 </p>
-                <button
-                  type="button"
-                  autoFocus
-                  className="btn btn-primary w-full py-3 text-2xl short:py-1 short:text-xl"
-                  onClick={onPlay}
-                >
-                  <Icon name="play_arrow" className="text-2xl" />
-                  {stage > 1 ? `Chơi tiếp chặng ${stage}` : 'Cùng chơi'}
-                </button>
+                <div className="grid gap-3 short:grid-cols-2">
+                  <button
+                    type="button"
+                    autoFocus
+                    className="btn btn-primary px-3 text-lg"
+                    onClick={() => play(false)}
+                  >
+                    <Icon name="group" className="text-2xl" />
+                    Cùng chơi hai người
+                  </button>
+                  <button type="button" className="btn px-3 text-lg" onClick={() => play(true)}>
+                    <Icon name="person" className="text-2xl" />
+                    Chơi một mình
+                  </button>
+                </div>
+                {stage > 1 && (
+                  <p className="mt-3 text-sm font-semibold short:mt-1">
+                    Chơi tiếp từ chặng {stage}.
+                  </p>
+                )}
               </>
             )}
           </div>

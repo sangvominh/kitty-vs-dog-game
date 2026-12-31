@@ -63,6 +63,14 @@
 - [x] Chỉ sửa lỗi, không thêm tính năng. _Kết quả: không thấy lỗi mới._
 - [x] README đúng với bản hiện tại, có hướng dẫn tạo quà ngắn.
 
+## Đợt 2, từ 31/12: món quà cho cả khi người ấy ở xa
+
+- [x] Mở quà một mình: nhân vật của người gửi tự đi cùng, quét quái và tới ôm khi cần. _Kiểm tra: `npm test`, người nhận đi lung tung vẫn tới được lá thư._
+- [x] Chọn dịp tặng: năm mới, sinh nhật, Valentine, kỷ niệm. Phong bì và lời chúc đổi theo. _Kiểm tra: `npm test`, chụp từng phong bì._
+- [x] Người gửi đặt tên cho trùm cuối. _Kiểm tra: `npm test`._
+- [x] Nhạc nhẹ khi hiện phong bì và khi đọc thư. _Kiểm tra: `npm test`. Nghe hay không thì cần người thật._
+- [ ] Thử tổng thể trên bản đang chạy.
+
 ## Chưa thử được
 
 - Điện thoại thật, Safari thật và hai người thật cùng chơi. Độ mượt, độ khó và độ dễ hiểu mới chỉ được đo bằng máy.

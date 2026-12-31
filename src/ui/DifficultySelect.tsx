@@ -30,7 +30,7 @@ export function DifficultySelect({ onPlay, onCustomize, onMakeGift }: Difficulty
             Dây Tơ Hồng
           </h1>
           <p className="-mt-1 text-center font-semibold sm:-mt-4 sm:text-lg short:hidden">
-            Món quà hai người phải cùng chơi mới mở được
+            Món quà phải chơi cùng nhau mới mở được
           </p>
 
           <Couple />

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { PlayerId } from '../game/entities/Player';
 import { PRESET_BACKGROUNDS } from '../game/state/backgroundStore';
 import { readPhoto } from '../gift/facePhoto';
-import { faceUrl, LIMITS, PLAYER_IDS, receiverOf, type Gift } from '../gift/giftCode';
+import { bossOf, faceUrl, LIMITS, PLAYER_IDS, receiverOf, type Gift } from '../gift/giftCode';
+import { OCCASIONS } from '../gift/occasions';
 import { useGiftStore } from '../gift/giftStore';
 import { BackgroundPreview } from './BackgroundPreview';
 import { GiftFace } from './GiftFace';
@@ -98,6 +99,35 @@ export function GiftMaker({ onPreview, onClose }: GiftMakerProps) {
               </div>
             </section>
 
+            <section aria-labelledby="occasion-heading">
+              <SectionTitle id="occasion-heading" title="Tặng dịp gì?">
+                Phong bì và lời chúc đổi theo dịp.
+              </SectionTitle>
+              <div className="flex flex-wrap gap-2">
+                {OCCASIONS.map(({ id, name, icon, envelope }) => (
+                  <label
+                    key={id}
+                    className="relative flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-ink/15 bg-white py-1 pr-4 pl-1.5 text-sm font-semibold has-checked:border-thread has-checked:ring-2 has-checked:ring-thread/40 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+                  >
+                    <input
+                      type="radio"
+                      name="gift-occasion"
+                      checked={gift.occasion === id}
+                      onChange={() => edit({ occasion: id })}
+                      className="sr-only"
+                    />
+                    <span
+                      className="flex size-8 items-center justify-center rounded-full"
+                      style={{ backgroundColor: envelope.seal, color: envelope.icon }}
+                    >
+                      <Icon name={icon} className="text-lg" />
+                    </span>
+                    <span>{name}</span>
+                  </label>
+                ))}
+              </div>
+            </section>
+
             <section aria-labelledby="background-heading">
               <SectionTitle id="background-heading" title="Khung cảnh">
                 Nơi hai bạn chơi cùng nhau.
@@ -148,8 +178,23 @@ export function GiftMaker({ onPreview, onClose }: GiftMakerProps) {
             </section>
 
             <section>
+              <SectionTitle id="boss-heading" title="Trùm cuối tên gì?">
+                Kẻ ngáng đường hai bạn phải hạ, ví dụ Khoảng Cách. Bỏ trống thì là Người Yêu Cũ.
+              </SectionTitle>
+              <input
+                type="text"
+                aria-labelledby="boss-heading"
+                value={gift.boss}
+                maxLength={LIMITS.boss}
+                placeholder="Người Yêu Cũ"
+                onChange={(e) => edit({ boss: e.target.value })}
+                className="field"
+              />
+            </section>
+
+            <section>
               <SectionTitle id="letter-heading" title="Lá thư cuối">
-                Mở ra khi hai bạn hạ được Người Yêu Cũ.
+                Mở ra khi hạ được {bossOf(gift)}.
               </SectionTitle>
               <textarea
                 id="gift-letter"
