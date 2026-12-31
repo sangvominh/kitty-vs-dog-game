@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./assets/kitty.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Dây Tơ Hồng: The Deadline Survivors</title>
+    <meta
+      name="description"
+      content="Ghép gương mặt, lời nhắn và lá thư vào game, rồi hai bạn cùng chơi để mở quà."
+    />
+    <!-- Card that chat apps show under a gift link. They need full addresses. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Dây Tơ Hồng" />
+    <meta property="og:title" content="Có một món quà cho bạn" />
+    <meta property="og:description" content="Chơi qua từng chặng để mở quà và đọc thư." />
+    <meta
+      property="og:image"
+      content="https://sangvominh.github.io/kitty-vs-dog-game/icons/the-xem-truoc.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#1b1036" />
+    <!-- "Add to Home Screen" opens the game full screen, without browser bars -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #bfe8ff;
+      }
+      [data-theme='dark'],
+      [data-theme='dark'] body {
+        background: #1b1036;
+      }
+    </style>
+    <script>
+      // Before first paint, so the page never flashes the other theme. See src/lib/themeStore.ts
+      let theme = null;
+      try {
+        theme = localStorage.getItem('theme');
+      } catch {
+        // Storage is blocked: use the default
+      }
+      document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+      if (theme !== 'dark') document.querySelector('meta[name=theme-color]').content = '#bfe8ff';
+    </script>
+    <script type="module" crossorigin src="./assets/index-DalgYrK4.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BDBUG5MJ.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
