@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { Tune } from '../src/game/audio/music';
 import { expectPlayed, matchSeconds } from './clock';
 
 declare global {
@@ -93,7 +94,7 @@ test('every sound and the music can be heard, do not distort, and end', async ({
   const results = await page.evaluate(
     async ([soundsPath, musicPath]) => {
       const { SOUNDS } = await import(/* @vite-ignore */ soundsPath);
-      const { playStep, LOOP_STEPS } = await import(/* @vite-ignore */ musicPath);
+      const { TUNES } = await import(/* @vite-ignore */ musicPath);
 
       const render = async (name: string, seconds: number, play: (out: AudioNode) => void) => {
         const context = new OfflineAudioContext(1, seconds * 44100, 44100);
@@ -106,9 +107,11 @@ test('every sound and the music can be heard, do not distort, and end', async ({
       const sounds = Object.entries(SOUNDS as Record<string, (out: AudioNode, at: number) => void>);
       return Promise.all([
         ...sounds.map(([name, play]) => render(name, 2, (out) => play(out, 0))),
-        render('music', LOOP_STEPS * 0.32 + 3, (out) => {
-          for (let step = 0; step < LOOP_STEPS; step++) playStep(out, step, step * 0.32);
-        }),
+        ...Object.entries(TUNES as Record<string, Tune>).map(([name, tune]) =>
+          render(name, tune.steps * tune.step + 3, (out) => {
+            for (let i = 0; i < tune.steps; i++) tune.playStep(out, i, i * tune.step);
+          }),
+        ),
       ]);
     },
     [SOUNDS, MUSIC],
@@ -119,4 +122,39 @@ test('every sound and the music can be heard, do not distort, and end', async ({
     expect(peak, `${name} distorts`).toBeLessThan(1);
     expect(tail, `${name} never ends`).toBeLessThan(0.001);
   }
+});
+
+test('a music box plays from the envelope to the letter, and can be muted there', async ({
+  page,
+}) => {
+  await listen(page);
+  await page.goto('/');
+  const link = await page.evaluate(async () => {
+    const names = { kitty: 'Mai', doggo: 'Hoàng' };
+    const [code, links] = ['/src/gift/giftCode.ts', '/src/gift/giftLink.ts'];
+    const { emptyGift, encodeGift } = await import(/* @vite-ignore */ code);
+    const { linkFor } = await import(/* @vite-ignore */ links);
+    return linkFor(await encodeGift({ ...emptyGift(), names, letter: 'Thương lắm' }));
+  });
+  await page.goto(link);
+  await page.reload();
+  await page.getByRole('button', { name: 'Mở quà' }).click();
+  await expect(page.getByRole('button', { name: 'Cùng chơi' })).toBeVisible();
+  // Past the sound of the envelope, so this is the tune
+  await page.waitForTimeout(2000);
+  await expectAudible(page);
+  await page.getByRole('button', { name: 'Tắt tiếng' }).click();
+  await expectSilent(page);
+
+  await page.evaluate(async () => {
+    const path = '/src/gift/giftStore.ts';
+    const { useGiftStore } = await import(/* @vite-ignore */ path);
+    useGiftStore.setState({ progress: { stage: 4, finished: true, losses: 0 } });
+  });
+  await page.getByRole('button', { name: 'Đọc lại thư' }).click();
+  await expect(page.getByText('Thương lắm')).toBeVisible();
+  expect(await loudness(page)).toBe(0);
+  await page.getByRole('button', { name: 'Bật tiếng' }).click();
+  await page.waitForTimeout(1000);
+  await expectAudible(page);
 });

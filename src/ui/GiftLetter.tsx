@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { faceUrl, receiverOf, type Gift } from '../gift/giftCode';
 import { GiftFace } from './GiftFace';
+import { SoundToggle } from './SoundToggle';
 
 /** The letter at the end of a gift, with the three notes that led to it. */
 export function GiftLetter({ gift, children }: { gift: Gift; children: ReactNode }) {
@@ -8,8 +9,9 @@ export function GiftLetter({ gift, children }: { gift: Gift; children: ReactNode
   return (
     <article
       aria-labelledby="letter-title"
-      className="panel w-full max-w-lg animate-pop-in p-6 short:p-4"
+      className="panel relative w-full max-w-lg animate-pop-in p-6 short:p-4"
     >
+      <SoundToggle className="absolute left-3 top-3" />
       <div aria-hidden="true" className="mb-2 flex items-center justify-center">
         <GiftFace player="kitty" photo={faceUrl(gift, 'kitty')} className="size-20 -rotate-6" />
         <span className="material-icons-round z-10 -mx-3 text-4xl text-thread">favorite</span>
