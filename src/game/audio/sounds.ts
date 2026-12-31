@@ -27,6 +27,14 @@ export function tone(out: AudioNode, note: Tone): void {
   oscillator.stop(at + length);
 }
 
+/** A tine of a music box: a clear note with two higher ones that fade at once */
+export function bell(out: AudioNode, note: Omit<Tone, 'type' | 'to' | 'attack'>): void {
+  const { from, length, volume } = note;
+  tone(out, note);
+  tone(out, { ...note, from: from * 3, length: length * 0.35, volume: volume * 0.22 });
+  tone(out, { ...note, from: from * 6.3, length: 0.08, volume: volume * 0.12 });
+}
+
 /** Filtered noise whose colour slides from one frequency to another: whooshes, snaps, thuds */
 function noise(out: AudioNode, sweep: Omit<Tone, 'type'> & { to: number }): void {
   const { from, to, at, length, volume, attack = 0.005 } = sweep;
@@ -97,6 +105,16 @@ export const SOUNDS = {
   /** The pair hugs: a warm chord that opens up */
   hug: (out: AudioNode, at: number) =>
     run(out, [523, 659, 784, 1047], 0.07, { at, length: 0.6, volume: 0.15, attack: 0.03 }),
+
+  /** The seal pops, the flap folds back and the letter slides out, in step with ui/Envelope */
+  openEnvelope: (out: AudioNode, at: number) => {
+    tone(out, { type: 'triangle', from: 300, to: 620, at, length: 0.1, volume: 0.25 });
+    noise(out, { from: 1800, to: 3200, at: at + 0.05, length: 0.4, volume: 0.25, attack: 0.1 });
+    noise(out, { from: 1200, to: 4200, at: at + 0.5, length: 0.6, volume: 0.3, attack: 0.3 });
+    [1047, 1319, 1568, 2093].forEach((from, i) =>
+      bell(out, { from, at: at + 0.8 + i * 0.09, length: 0.75, volume: 0.13 }),
+    );
+  },
 
   coin: (out: AudioNode, at: number) =>
     run(out, [1175, 1760], 0.06, { type: 'triangle', at, length: 0.16, volume: 0.13 }),
